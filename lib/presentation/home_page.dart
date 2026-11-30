@@ -6,17 +6,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:async';
-import 'dart:math' as math;
-
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:permission_handler/permission_handler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/native_bridge.dart';
 import '../domain/schedule_config.dart';
+import 'app_locale.dart';
+import 'onboarding_page.dart';
 import 'ui.dart';
 
 class _Phase {
@@ -55,6 +49,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _exact = false;
   bool _notif = false;
   bool _batteryOk = true;
+
+  String? _applyingPhase;
 
   bool get _paused =>
       _pauseUntil == -1 || _pauseUntil > _now.millisecondsSinceEpoch;
@@ -134,18 +130,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     await p.setInt('night_brightness', _brightness.toInt());
 
     await _bridge.saveSchedule(
-  ScheduleConfig(
-    sunriseHour: _sunrise.hour,
-    sunriseMinute: _sunrise.minute,
-    afternoonHour: _afternoon.hour,
-    afternoonMinute: _afternoon.minute,
-    sunsetHour: _sunset.hour,
-    sunsetMinute: _sunset.minute,
-    nightHour: _night.hour,
-    nightMinute: _night.minute,
-    nightBrightness: _brightness.toInt(),
-  ),
-);
+      ScheduleConfig(
+        sunriseHour: _sunrise.hour,
+        sunriseMinute: _sunrise.minute,
+        afternoonHour: _afternoon.hour,
+        afternoonMinute: _afternoon.minute,
+        sunsetHour: _sunset.hour,
+        sunsetMinute: _sunset.minute,
+        nightHour: _night.hour,
+        nightMinute: _night.minute,
+        nightBrightness: _brightness.toInt(),
+      ),
+    );
   }
 
   Future<void> _setPause(int value) async {
@@ -289,22 +285,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _load();
   }
 
-  String? _applyingPhase;
-
-Future<void> _previewPhase(String phase, String label) async {
-  if (_applyingPhase != null) return;
-  setState(() => _applyingPhase = phase);
-  HapticFeedback.selectionClick();
-  try {
-    await _bridge.applyPhaseNow(phase);
-    await Future<void>.delayed(const Duration(milliseconds: 1500));
-    if (mounted) showToast(context, 'Phase « $label » appliquée');
-  } finally {
-    if (mounted) setState(() => _applyingPhase = null);
+  Future<void> _previewPhase(String phase, String label) async {
+    if (_applyingPhase != null) return;
+    setState(() => _applyingPhase = phase);
+    HapticFeedback.selectionClick();
+    try {
+      await _bridge.applyPhaseNow(phase);
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      if (mounted) showToast(context, 'Phase « $label » appliquée');
+    } finally {
+      if (mounted) setState(() => _applyingPhase = null);
+    }
   }
-}
 
-  // ───────────── Calculs ─────────────
   _Phase get _phase {
     final n = _now.hour * 60 + _now.minute;
     final sr = _min(_sunrise);
@@ -355,10 +348,10 @@ Future<void> _previewPhase(String phase, String label) async {
 
   (String, DateTime) get _next {
     final list = <(String, DateTime)>[
-      ('Matin', _nextOccurrence(_sunrise)),
-      ('Après-midi', _nextOccurrence(_afternoon)),
-      ('Crépuscule', _nextOccurrence(_sunset)),
-      ('Nuit', _nextOccurrence(_night)),
+      (AppStrings.t('morning'), _nextOccurrence(_sunrise)),
+      (AppStrings.t('afternoon'), _nextOccurrence(_afternoon)),
+      (AppStrings.t('dusk'), _nextOccurrence(_sunset)),
+      (AppStrings.t('night'), _nextOccurrence(_night)),
     ]..sort((a, b) => a.$2.compareTo(b.$2));
     return list.first;
   }
@@ -377,7 +370,6 @@ Future<void> _previewPhase(String phase, String label) async {
     return 'Jusqu\'à ${tomorrow ? 'demain ' : ''}${hhmm(d.hour, d.minute)}';
   }
 
-  // ───────────── UI ─────────────
   @override
   Widget build(BuildContext context) {
     final missing =
@@ -403,6 +395,8 @@ Future<void> _previewPhase(String phase, String label) async {
               _buildSlots(),
               const SizedBox(height: 16),
               _buildBrightness(),
+              const SizedBox(height: 16),
+              _buildLanguageAndGuideCard(),
             ],
           ),
         ),
@@ -505,8 +499,6 @@ Future<void> _previewPhase(String phase, String label) async {
                 ],
               ),
               const SizedBox(height: 22),
-
-              // Jauge circulaire centrale
               SizedBox(
                 width: 158,
                 height: 158,
@@ -567,7 +559,7 @@ Future<void> _previewPhase(String phase, String label) async {
                         ),
                         onPressed: () => _setPause(0),
                         icon: const Icon(Icons.play_arrow_rounded),
-                        label: const Text('Reprendre l\'automatisation'),
+                        label: Text(AppStrings.t('resume')),
                       )
                     : FilledButton.tonalIcon(
                         style: FilledButton.styleFrom(
@@ -580,7 +572,7 @@ Future<void> _previewPhase(String phase, String label) async {
                         ),
                         onPressed: _showPauseSheet,
                         icon: const Icon(Icons.pause_rounded, color: AppC.indigo),
-                        label: const Text('Mettre en pause'),
+                        label: Text(AppStrings.t('pause')),
                       ),
               ),
             ],
@@ -590,7 +582,6 @@ Future<void> _previewPhase(String phase, String label) async {
     );
   }
 
-  /// Carte conseil sommeil
   Widget _buildSmartTipCard() {
     final bed = (_min(_sunrise) - 450 - 15) % 1440;
     final nightStart = (bed - 60) % 1440;
@@ -692,80 +683,154 @@ Future<void> _previewPhase(String phase, String label) async {
     );
   }
 
-  /// Raccourcis circulaires rapides des 4 phases
-Widget _buildQuickActions() {
-  final isBusy = _applyingPhase != null;
-  return AppCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Tester une ambiance', style: tx(15, w: FontWeight.w700)),
-        const SizedBox(height: 4),
-        if (isBusy)
-          Row(
-            children: [
-              const SizedBox(
-                width: 14,
-                height: 14,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppC.indigo,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Veuillez patienter, application de l\'ambiance en cours…',
-                  style: tx(12, w: FontWeight.w600, c: AppC.indigo),
-                ),
-              ),
-            ],
-          )
-        else
-          Text(
-            'Appliquez instantanément le fond d\'écran d\'une phase',
-            style: tx(12, c: AppC.muted),
-          ),
-        const SizedBox(height: 16),
-        IgnorePointer(
-          ignoring: isBusy,
-          child: Opacity(
-            opacity: isBusy ? 0.45 : 1.0,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _buildQuickActions() {
+    final isBusy = _applyingPhase != null;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(AppStrings.t('test_mood'), style: tx(15, w: FontWeight.w700)),
+          const SizedBox(height: 4),
+          if (isBusy)
+            Row(
               children: [
-                _CircleAction(
-                  icon: Icons.wb_sunny_rounded,
-                  label: 'Matin',
-                  color: AppC.sun,
-                  onTap: () => _previewPhase('sunrise', 'Matin'),
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppC.indigo,
+                  ),
                 ),
-                _CircleAction(
-                  icon: Icons.light_mode_rounded,
-                  label: 'Après-midi',
-                  color: const Color(0xFF38BDF8),
-                  onTap: () => _previewPhase('afternoon', 'Après-midi'),
-                ),
-                _CircleAction(
-                  icon: Icons.wb_twilight_rounded,
-                  label: 'Crépuscule',
-                  color: AppC.dusk,
-                  onTap: () => _previewPhase('sunset', 'Crépuscule'),
-                ),
-                _CircleAction(
-                  icon: Icons.bedtime_rounded,
-                  label: 'Nuit',
-                  color: AppC.night,
-                  onTap: () => _previewPhase('night', 'Nuit'),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    AppStrings.t('please_wait'),
+                    style: tx(12, w: FontWeight.w600, c: AppC.indigo),
+                  ),
                 ),
               ],
+            )
+          else
+            Text(
+              'Appliquez instantanément le fond d\'écran d\'une phase',
+              style: tx(12, c: AppC.muted),
+            ),
+          const SizedBox(height: 16),
+          IgnorePointer(
+            ignoring: isBusy,
+            child: Opacity(
+              opacity: isBusy ? 0.45 : 1.0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _CircleAction(
+                    icon: Icons.wb_sunny_rounded,
+                    label: AppStrings.t('morning'),
+                    color: AppC.sun,
+                    onTap: () => _previewPhase('sunrise', AppStrings.t('morning')),
+                  ),
+                  _CircleAction(
+                    icon: Icons.light_mode_rounded,
+                    label: AppStrings.t('afternoon'),
+                    color: const Color(0xFF38BDF8),
+                    onTap: () => _previewPhase('afternoon', AppStrings.t('afternoon')),
+                  ),
+                  _CircleAction(
+                    icon: Icons.wb_twilight_rounded,
+                    label: AppStrings.t('dusk'),
+                    color: AppC.dusk,
+                    onTap: () => _previewPhase('sunset', AppStrings.t('dusk')),
+                  ),
+                  _CircleAction(
+                    icon: Icons.bedtime_rounded,
+                    label: AppStrings.t('night'),
+                    color: AppC.night,
+                    onTap: () => _previewPhase('night', AppStrings.t('night')),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
-}
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLanguageAndGuideCard() {
+    final currentCode = AppLocaleController.instance.code;
+    const langs = [
+      ('fr', 'FR · Français'),
+      ('en', 'EN · English'),
+      ('es', 'ES · Español'),
+      ('ar', 'AR · العربية'),
+    ];
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.translate_rounded, color: AppC.indigo, size: 20),
+              const SizedBox(width: 8),
+              Text(AppStrings.t('language'), style: tx(15, w: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in langs)
+                ChoiceChip(
+                  label: Text(
+                    item.$2,
+                    style: tx(
+                      12,
+                      w: FontWeight.w600,
+                      c: currentCode == item.$1 ? Colors.white : AppC.ink,
+                    ),
+                  ),
+                  selected: currentCode == item.$1,
+                  selectedColor: AppC.indigo,
+                  backgroundColor: AppC.cardTint,
+                  showCheckmark: false,
+                  onSelected: (_) async {
+                    await AppLocaleController.instance.setLanguage(item.$1);
+                    if (mounted) setState(() {});
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppC.indigo,
+                side: const BorderSide(color: AppC.stroke),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              onPressed: () async {
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setBool('onboarding_done', false);
+                if (!mounted) return;
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const OnboardingPage()),
+                );
+              },
+              icon: const Icon(Icons.replay_rounded, size: 18),
+              label: Text(AppStrings.t('replay_tutorial')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildPermissions(int missing) {
     return AppCard(
@@ -852,7 +917,7 @@ Widget _buildQuickActions() {
           _SlotTile(
             icon: Icons.wb_sunny_rounded,
             color: AppC.sun,
-            title: 'Matin',
+            title: AppStrings.t('morning'),
             subtitle: 'Fond du matin, luminosité auto',
             time: hhmm(_sunrise.hour, _sunrise.minute),
             onTap: () => _pickTime('sunrise'),
@@ -861,7 +926,7 @@ Widget _buildQuickActions() {
           _SlotTile(
             icon: Icons.light_mode_rounded,
             color: const Color(0xFF38BDF8),
-            title: 'Après-midi',
+            title: AppStrings.t('afternoon'),
             subtitle: 'Fond de l\'après-midi',
             time: hhmm(_afternoon.hour, _afternoon.minute),
             onTap: () => _pickTime('afternoon'),
@@ -870,7 +935,7 @@ Widget _buildQuickActions() {
           _SlotTile(
             icon: Icons.wb_twilight_rounded,
             color: AppC.dusk,
-            title: 'Crépuscule',
+            title: AppStrings.t('dusk'),
             subtitle: 'Tons chauds, transition douce',
             time: hhmm(_sunset.hour, _sunset.minute),
             onTap: () => _pickTime('sunset'),
@@ -879,7 +944,7 @@ Widget _buildQuickActions() {
           _SlotTile(
             icon: Icons.bedtime_rounded,
             color: AppC.night,
-            title: 'Nuit',
+            title: AppStrings.t('night'),
             subtitle: 'Fond sombre, basse luminosité',
             time: hhmm(_night.hour, _night.minute),
             onTap: () => _pickTime('night'),
@@ -941,7 +1006,6 @@ Widget _buildQuickActions() {
   }
 }
 
-// ───────────────────────── Sous-widgets ─────────────────────────
 class _CircleAction extends StatelessWidget {
   const _CircleAction({
     required this.icon,

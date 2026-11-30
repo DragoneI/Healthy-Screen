@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 
 import 'app_shell.dart';
+import 'onboarding_page.dart';
 import 'ui.dart';
 
 class SplashVideoPage extends StatefulWidget {
@@ -52,13 +54,20 @@ class _SplashVideoPageState extends State<SplashVideoPage> {
     }
   }
 
-  void _goNext() {
+ Future<void> _goNext() async {
     if (_navigated || !mounted) return;
     _navigated = true;
     _fallbackTimer?.cancel();
+
+    final prefs = await SharedPreferences.getInstance();
+    final done = prefs.getBool('onboarding_done') ?? false;
+    if (!mounted) return;
+
+    final Widget target = done ? const AppShell() : const OnboardingPage();
+
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        pageBuilder: (_, __, ___) => const AppShell(),
+        pageBuilder: (_, __, ___) => target,
         transitionsBuilder: (_, animation, __, child) => FadeTransition(
           opacity: animation,
           child: child,
@@ -67,7 +76,6 @@ class _SplashVideoPageState extends State<SplashVideoPage> {
       ),
     );
   }
-
   @override
   void dispose() {
     _fallbackTimer?.cancel();
