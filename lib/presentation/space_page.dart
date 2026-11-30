@@ -7,103 +7,26 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/native_bridge.dart';
+import 'app_locale.dart';
 import 'ui.dart';
 
 class _Tip {
-  const _Tip(this.icon, this.title, this.text, this.phase);
+  const _Tip(this.icon, this.titleKey, this.textKey, this.phase);
   final IconData icon;
-  final String title, text, phase;
+  final String titleKey, textKey, phase;
 }
 
 const _tips = [
-  _Tip(
-    Icons.wb_sunny_rounded,
-    'Lumière du matin',
-    'Quelques minutes de lumière naturelle après le réveil aident à caler votre horloge interne.',
-    'sunrise',
-  ),
-  _Tip(
-    Icons.water_drop_rounded,
-    'Hydratation',
-    'Un verre d\'eau au réveil aide à relancer la concentration.',
-    'sunrise',
-  ),
-  _Tip(
-    Icons.visibility_rounded,
-    'Règle 20-20-20',
-    'Toutes les 20 min, regardez un point à 6 m pendant 20 s pour reposer vos yeux.',
-    'day',
-  ),
-  _Tip(
-    Icons.directions_walk_rounded,
-    'Micro-pause active',
-    'Levez-vous 2 minutes chaque heure : marche, étirements, respiration.',
-    'day',
-  ),
-  _Tip(
-    Icons.coffee_rounded,
-    'Caféine',
-    'Évitez la caféine au moins 6 h avant le coucher pour ne pas retarder l\'endormissement.',
-    'sunset',
-  ),
-  _Tip(
-    Icons.restaurant_rounded,
-    'Dîner léger',
-    'Un repas léger quelques heures avant de dormir favorise un meilleur sommeil.',
-    'sunset',
-  ),
-  _Tip(
-    Icons.bedtime_rounded,
-    'Téléphone hors du lit',
-    'Posez le téléphone hors de portée : un lit sans écran aide à mieux s\'endormir.',
-    'night',
-  ),
-  _Tip(
-    Icons.self_improvement_rounded,
-    'Respiration 4-7-8',
-    'Inspirez 4 s, retenez 7 s, expirez 8 s, quatre fois : un classique pour se détendre.',
-    'night',
-  ),
-  _Tip(
-    Icons.timer_rounded,
-    'Règle des 2 minutes',
-    'Si une tâche prend moins de 2 minutes, faites-la tout de suite plutôt que de la repousser.',
-    'focus',
-  ),
-  _Tip(
-    Icons.checklist_rounded,
-    'Une seule priorité',
-    'Choisissez UNE tâche importante pour la journée et commencez par elle.',
-    'focus',
-  ),
-];
-
-// (nom, description, minutes focus, minutes pause, icône, couleur carte)
-const _modes = [
-  (
-    'Pomodoro',
-    '25 min de focus, puis 5 min de pause',
-    25,
-    5,
-    Icons.local_fire_department_rounded,
-    Color(0xFF26A69A),
-  ),
-  (
-    'Deep work',
-    '50 min sans distraction, puis 10 min de pause',
-    50,
-    10,
-    Icons.psychology_rounded,
-    Color(0xFF6B5CE7),
-  ),
-  (
-    'Détox express',
-    '15 min loin de l\'écran pour respirer',
-    15,
-    0,
-    Icons.spa_rounded,
-    Color(0xFF38B2AC),
-  ),
+  _Tip(Icons.wb_sunny_rounded, 'tip_1_t', 'tip_1_b', 'sunrise'),
+  _Tip(Icons.water_drop_rounded, 'tip_2_t', 'tip_2_b', 'sunrise'),
+  _Tip(Icons.visibility_rounded, 'tip_3_t', 'tip_3_b', 'day'),
+  _Tip(Icons.directions_walk_rounded, 'tip_4_t', 'tip_4_b', 'day'),
+  _Tip(Icons.coffee_rounded, 'tip_5_t', 'tip_5_b', 'sunset'),
+  _Tip(Icons.restaurant_rounded, 'tip_6_t', 'tip_6_b', 'sunset'),
+  _Tip(Icons.bedtime_rounded, 'tip_7_t', 'tip_7_b', 'night'),
+  _Tip(Icons.self_improvement_rounded, 'tip_8_t', 'tip_8_b', 'night'),
+  _Tip(Icons.timer_rounded, 'tip_9_t', 'tip_9_b', 'focus'),
+  _Tip(Icons.checklist_rounded, 'tip_10_t', 'tip_10_b', 'focus'),
 ];
 
 const _ringColors = [
@@ -114,18 +37,16 @@ const _ringColors = [
   AppC.sun,
 ];
 
-const _dayNames = [
-  'Lundi',
-  'Mardi',
-  'Mercredi',
-  'Jeudi',
-  'Vendredi',
-  'Samedi',
-  'Dimanche',
+const _dayKeys = [
+  'day_mon',
+  'day_tue',
+  'day_wed',
+  'day_thu',
+  'day_fri',
+  'day_sat',
+  'day_sun',
 ];
 
-// Corrige l'affichage de certains noms d'apps renvoyés par le code natif.
-// Format : 'nom affiché actuellement': 'nom voulu'
 const _nameAliases = <String, String>{
   'DLS 7': 'DLS 26',
 };
@@ -169,11 +90,37 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
 
   bool get _focusActive => _focusEnd > _now.millisecondsSinceEpoch;
 
-  // Apps affichées : noms corrigés + apps masquées retirées du classement.
   List<({String name, int minutes})> get _apps => [
         for (final a in _top)
           if (!_hidden.contains(_label(a.name)))
             (name: _label(a.name), minutes: a.minutes),
+      ];
+
+  List<(String, String, int, int, IconData, Color)> get _modes => [
+        (
+          'Pomodoro',
+          AppStrings.t('pomodoro_desc'),
+          25,
+          5,
+          Icons.local_fire_department_rounded,
+          const Color(0xFF26A69A),
+        ),
+        (
+          'Deep work',
+          AppStrings.t('deepwork_desc'),
+          50,
+          10,
+          Icons.psychology_rounded,
+          const Color(0xFF6B5CE7),
+        ),
+        (
+          'Détox express',
+          AppStrings.t('detox_desc'),
+          15,
+          0,
+          Icons.spa_rounded,
+          const Color(0xFF38B2AC),
+        ),
       ];
 
   @override
@@ -203,7 +150,7 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
     _now = DateTime.now();
     if (wasActive && !_focusActive) {
       _clearFocus();
-      showToast(context, 'Session terminée, bravo !');
+      showToast(context, AppStrings.t('session_done_toast'));
     }
     if (_focusActive || _tick % 30 == 0) setState(() {});
   }
@@ -235,12 +182,14 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
   void _checkGentleReminders() {
     for (final app in _apps) {
       final limit = _appLimits[app.name];
-      if (limit != null && app.minutes >= limit && !_remindedApps.contains(app.name)) {
+      if (limit != null &&
+          app.minutes >= limit &&
+          !_remindedApps.contains(app.name)) {
         _remindedApps.add(app.name);
         if (mounted) {
           showToast(
             context,
-            'Rappel doux : ${fmtMinutes(app.minutes)} sur ${app.name} (limite ${fmtMinutes(limit)}).',
+            '${app.name} : ${fmtMinutes(app.minutes)} / ${fmtMinutes(limit)}',
           );
         }
       }
@@ -253,9 +202,6 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
       _selectedRingIndex = null;
     });
     await _prefs?.setStringList('hidden_apps', _hidden.toList());
-    if (mounted) {
-      showToast(context, '$name masqué du classement (le total du jour ne change pas).');
-    }
   }
 
   Future<void> _unhideAll() async {
@@ -279,10 +225,13 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Limite quotidienne · $appName', style: tx(18, w: FontWeight.w700)),
+                Text(
+                  AppStrings.t('daily_limit_for', {'app': appName}),
+                  style: tx(18, w: FontWeight.w700),
+                ),
                 const SizedBox(height: 6),
                 Text(
-                  'Recevez un rappel bienveillant quand vous atteignez cette durée.',
+                  AppStrings.t('daily_limit_desc'),
                   style: tx(12, c: AppC.muted),
                 ),
                 const SizedBox(height: 16),
@@ -301,7 +250,8 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Text(fmtMinutes(selected), style: tx(24, w: FontWeight.w800)),
+                      child: Text(fmtMinutes(selected),
+                          style: tx(24, w: FontWeight.w800)),
                     ),
                     IconButton(
                       onPressed: () => setModalState(
@@ -322,7 +272,7 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                       TextButton(
                         onPressed: () => Navigator.pop(ctx, 0),
                         child: Text(
-                          'Retirer',
+                          AppStrings.t('remove'),
                           style: tx(13, w: FontWeight.w600, c: AppC.dusk),
                         ),
                       ),
@@ -336,7 +286,7 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                         ),
                       ),
                       onPressed: () => Navigator.pop(ctx, selected),
-                      child: const Text('Enregistrer'),
+                      child: Text(AppStrings.t('save')),
                     ),
                   ],
                 ),
@@ -351,7 +301,6 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
     }
   }
 
-  // Fiche détaillée d'une app (façon AppBlock) : temps, part du jour, limite, actions.
   Future<void> _showAppSheet(int index) async {
     final apps = _apps;
     if (index >= apps.length) return;
@@ -369,7 +318,8 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
       ),
       builder: (ctx) {
         final limit = _appLimits[app.name];
-        final share = ((app.minutes / math.max(1, today)) * 100).round().clamp(0, 100);
+        final share =
+            ((app.minutes / math.max(1, today)) * 100).round().clamp(0, 100);
         final limitRatio = limit == null ? 0.0 : (app.minutes / limit);
         final exceeded = limit != null && app.minutes >= limit;
         final barColor = exceeded ? AppC.dusk : color;
@@ -385,17 +335,20 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                     Container(
                       width: 12,
                       height: 12,
-                      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                      decoration:
+                          BoxDecoration(color: color, shape: BoxShape.circle),
                     ),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(app.name, style: tx(18, w: FontWeight.w700))),
+                    Expanded(
+                        child: Text(app.name, style: tx(18, w: FontWeight.w700))),
                   ],
                 ),
                 const SizedBox(height: 14),
-                Text(fmtMinutes(app.minutes), style: tx(34, w: FontWeight.w800, ls: -0.8)),
+                Text(fmtMinutes(app.minutes),
+                    style: tx(34, w: FontWeight.w800, ls: -0.8)),
                 const SizedBox(height: 2),
                 Text(
-                  '$share % de votre temps d\'écran aujourd\'hui',
+                  AppStrings.t('share_of_screen_time', {'pct': '$share'}),
                   style: tx(12, c: AppC.muted),
                 ),
                 const SizedBox(height: 16),
@@ -405,9 +358,13 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                       Expanded(
                         child: Text(
                           exceeded
-                              ? 'Limite atteinte (${fmtMinutes(limit)})'
-                              : 'Limite : ${fmtMinutes(limit)} · reste ${fmtMinutes(limit - app.minutes)}',
-                          style: tx(12, w: FontWeight.w600, c: exceeded ? AppC.dusk : AppC.muted),
+                              ? '${AppStrings.t('limit_reached')} (${fmtMinutes(limit)})'
+                              : '${AppStrings.t('limit')} : ${fmtMinutes(limit)}',
+                          style: tx(
+                            12,
+                            w: FontWeight.w600,
+                            c: exceeded ? AppC.dusk : AppC.muted,
+                          ),
                         ),
                       ),
                     ],
@@ -424,7 +381,7 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                   ),
                 ] else
                   Text(
-                    'Aucune limite définie pour cette application.',
+                    AppStrings.t('no_limit'),
                     style: tx(12, c: AppC.muted),
                   ),
                 const SizedBox(height: 18),
@@ -434,7 +391,7 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                       style: TextButton.styleFrom(foregroundColor: AppC.muted),
                       onPressed: () => Navigator.pop(ctx, 'hide'),
                       icon: const Icon(Icons.visibility_off_rounded, size: 18),
-                      label: const Text('Masquer'),
+                      label: Text(AppStrings.t('hide')),
                     ),
                     const Spacer(),
                     FilledButton.icon(
@@ -447,7 +404,11 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                       ),
                       onPressed: () => Navigator.pop(ctx, 'limit'),
                       icon: const Icon(Icons.timer_outlined, size: 18),
-                      label: Text(limit == null ? 'Définir une limite' : 'Modifier la limite'),
+                      label: Text(
+                        limit == null
+                            ? AppStrings.t('set_limit')
+                            : AppStrings.t('edit_limit'),
+                      ),
                     ),
                   ],
                 ),
@@ -466,7 +427,8 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
     }
   }
 
-  int? _segmentIndexAt(Offset localPos, Size size, List<(double, Color)> segments) {
+  int? _segmentIndexAt(
+      Offset localPos, Size size, List<(double, Color)> segments) {
     if (segments.isEmpty) return null;
     final center = Offset(size.width / 2, size.height / 2);
     final dx = localPos.dx - center.dx;
@@ -483,7 +445,8 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
     final totalWeight = segments.fold<double>(0, (s, e) => s + e.$1);
     var cursor = 0.0;
     for (var i = 0; i < segments.length; i++) {
-      final sweep = (segments[i].$1 / math.max(0.01, totalWeight)) * 2 * math.pi;
+      final sweep =
+          (segments[i].$1 / math.max(0.01, totalWeight)) * 2 * math.pi;
       if (angle >= cursor && angle <= cursor + sweep) return i;
       cursor += sweep;
     }
@@ -517,7 +480,8 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
     _checkGentleReminders();
   }
 
-  Future<void> _startFocus((String, String, int, int, IconData, Color) m) async {
+  Future<void> _startFocus(
+      (String, String, int, int, IconData, Color) m) async {
     final end = DateTime.now().add(Duration(minutes: m.$3));
     await _prefs?.setInt('focus_end', end.millisecondsSinceEpoch);
     await _prefs?.setString('focus_label', m.$1);
@@ -580,9 +544,10 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           children: [
-            Text('Votre bien-être', style: tx(13, c: AppC.muted)),
+            Text(AppStrings.t('wellness'), style: tx(13, c: AppC.muted)),
             const SizedBox(height: 2),
-            Text('Mon espace', style: tx(28, w: FontWeight.w800, ls: -0.5)),
+            Text(AppStrings.t('my_space'),
+                style: tx(28, w: FontWeight.w800, ls: -0.5)),
             const SizedBox(height: 20),
             _screenTimeCard(),
             if (_hasAccess) ...[
@@ -603,9 +568,6 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Carte 1 : jauge animée
-  // ---------------------------------------------------------------------------
   Widget _screenTimeCard() {
     if (!_hasAccess) {
       return AppCard(
@@ -621,16 +583,17 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                     color: withA(AppC.indigo, 0.14),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.hourglass_bottom_rounded, color: AppC.indigo),
+                  child: const Icon(Icons.hourglass_bottom_rounded,
+                      color: AppC.indigo),
                 ),
                 const SizedBox(width: 12),
-                Text('Temps d\'écran', style: tx(16, w: FontWeight.w700)),
+                Text(AppStrings.t('screen_time'),
+                    style: tx(16, w: FontWeight.w700)),
               ],
             ),
             const SizedBox(height: 12),
             Text(
-              'Pour afficher le temps passé sur votre téléphone, autorisez l\'accès à '
-              'l\'utilisation dans les réglages Android. Ces données restent sur votre téléphone.',
+              AppStrings.t('screen_time_perm_desc'),
               style: tx(13, c: AppC.muted, h: 1.35),
             ),
             const SizedBox(height: 14),
@@ -638,10 +601,11 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
               style: FilledButton.styleFrom(
                 backgroundColor: AppC.indigo,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
               ),
               onPressed: () => _bridge.openUsageAccess(),
-              child: const Text('Autoriser l\'accès'),
+              child: Text(AppStrings.t('authorize_access')),
             ),
           ],
         ),
@@ -654,7 +618,8 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
     final goalColor = _goalColor(ratio);
     final apps = _apps;
 
-    final totalTopMin = math.max(1, apps.fold<int>(0, (sum, item) => sum + item.minutes));
+    final totalTopMin =
+        math.max(1, apps.fold<int>(0, (sum, item) => sum + item.minutes));
     final List<(double, Color)> segments = apps.isEmpty
         ? [(1.0, AppC.indigo)]
         : [
@@ -665,9 +630,10 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
               ),
           ];
 
-    final selectedApp = (_selectedRingIndex != null && _selectedRingIndex! < apps.length)
-        ? apps[_selectedRingIndex!]
-        : null;
+    final selectedApp =
+        (_selectedRingIndex != null && _selectedRingIndex! < apps.length)
+            ? apps[_selectedRingIndex!]
+            : null;
     final selectedColor = _selectedRingIndex != null
         ? _ringColors[_selectedRingIndex! % _ringColors.length]
         : AppC.indigo;
@@ -678,16 +644,18 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
           Row(
             children: [
               Expanded(
-                child: Text('Temps d\'écran', style: tx(16, w: FontWeight.w700)),
+                child: Text(AppStrings.t('screen_time'),
+                    style: tx(16, w: FontWeight.w700)),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: AppC.cardTint,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  'Hier : ${fmtMinutes(yesterday)}',
+                  '${AppStrings.t('yesterday')} : ${fmtMinutes(yesterday)}',
                   style: tx(11, w: FontWeight.w600, c: AppC.muted),
                 ),
               ),
@@ -700,13 +668,16 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
               const ringSize = Size(176, 176);
               const outerBox = Size(196, 196);
               final offsetInRing = Offset(
-                details.localPosition.dx - (outerBox.width - ringSize.width) / 2,
-                details.localPosition.dy - (outerBox.height - ringSize.height) / 2,
+                details.localPosition.dx -
+                    (outerBox.width - ringSize.width) / 2,
+                details.localPosition.dy -
+                    (outerBox.height - ringSize.height) / 2,
               );
               final hitIdx = _segmentIndexAt(offsetInRing, ringSize, segments);
               setState(() {
                 if (hitIdx != null) {
-                  _selectedRingIndex = _selectedRingIndex == hitIdx ? null : hitIdx;
+                  _selectedRingIndex =
+                      _selectedRingIndex == hitIdx ? null : hitIdx;
                 } else if (_selectedRingIndex == null) {
                   _selectedRingIndex = 0;
                 } else if (_selectedRingIndex! + 1 < apps.length) {
@@ -758,7 +729,10 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   textAlign: TextAlign.center,
-                                  style: tx(10, w: FontWeight.w700, c: selectedColor, ls: 0.6),
+                                  style: tx(10,
+                                      w: FontWeight.w700,
+                                      c: selectedColor,
+                                      ls: 0.6),
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -768,7 +742,7 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${((selectedApp.minutes / math.max(1, today)) * 100).round().clamp(0, 100)}% du jour',
+                                '${((selectedApp.minutes / math.max(1, today)) * 100).round().clamp(0, 100)}${AppStrings.t('of_day')}',
                                 style: tx(10, w: FontWeight.w600, c: AppC.muted),
                               ),
                             ],
@@ -778,12 +752,14 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                'AUJOURD\'HUI',
-                                style: tx(11, w: FontWeight.w700, c: AppC.muted, ls: 0.8),
+                                AppStrings.t('today_upper'),
+                                style: tx(11,
+                                    w: FontWeight.w700, c: AppC.muted, ls: 0.8),
                               ),
                               const SizedBox(height: 4),
                               TweenAnimationBuilder<double>(
-                                tween: Tween(begin: 0.0, end: today.toDouble()),
+                                tween:
+                                    Tween(begin: 0.0, end: today.toDouble()),
                                 duration: const Duration(milliseconds: 900),
                                 curve: Curves.easeOutCubic,
                                 builder: (context, v, _) => Text(
@@ -793,13 +769,13 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${(ratio * 100).round()}% de l\'objectif',
+                                '${(ratio * 100).round()}${AppStrings.t('of_goal')}',
                                 style: tx(10, w: FontWeight.w700, c: goalColor),
                               ),
                             ],
                           ),
                   ),
-                  Positioned(
+                  const Positioned(
                     top: 6,
                     right: 16,
                     child: _PastelBubble(
@@ -807,7 +783,7 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                       icon: Icons.phone_android_rounded,
                     ),
                   ),
-                  Positioned(
+                  const Positioned(
                     bottom: 14,
                     left: 12,
                     child: _PastelBubble(
@@ -815,7 +791,7 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                       icon: Icons.apps_rounded,
                     ),
                   ),
-                  Positioned(
+                  const Positioned(
                     bottom: 18,
                     right: 10,
                     child: _PastelBubble(
@@ -841,12 +817,13 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(selectedApp.name, style: tx(13, w: FontWeight.w700)),
+                        Text(selectedApp.name,
+                            style: tx(13, w: FontWeight.w700)),
                         const SizedBox(height: 2),
                         Text(
                           _appLimits[selectedApp.name] != null
-                              ? 'Limite : ${fmtMinutes(_appLimits[selectedApp.name]!)}'
-                              : 'Aucune limite définie',
+                              ? '${AppStrings.t('limit')} : ${fmtMinutes(_appLimits[selectedApp.name]!)}'
+                              : AppStrings.t('no_limit'),
                           style: tx(11, c: AppC.muted),
                         ),
                       ],
@@ -858,18 +835,20 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                       foregroundColor: AppC.indigo,
                     ),
                     onPressed: () => _editAppLimit(selectedApp.name),
-                    child: Text('Limite', style: tx(12, w: FontWeight.w700, c: AppC.indigo)),
+                    child: Text(AppStrings.t('limit'),
+                        style: tx(12, w: FontWeight.w700, c: AppC.indigo)),
                   ),
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    tooltip: 'Masquer cette application',
                     onPressed: () => _hideApp(selectedApp.name),
-                    icon: const Icon(Icons.visibility_off_rounded, size: 18, color: AppC.muted),
+                    icon: const Icon(Icons.visibility_off_rounded,
+                        size: 18, color: AppC.muted),
                   ),
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     onPressed: () => setState(() => _selectedRingIndex = null),
-                    icon: const Icon(Icons.close_rounded, size: 18, color: AppC.muted),
+                    icon: const Icon(Icons.close_rounded,
+                        size: 18, color: AppC.muted),
                   ),
                 ],
               ),
@@ -877,7 +856,7 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
           ] else if (apps.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
-              'Touchez un segment pour inspecter, appuyez longuement pour limiter',
+              AppStrings.t('ring_hint'),
               textAlign: TextAlign.center,
               style: tx(11, c: AppC.muted),
             ),
@@ -888,19 +867,21 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
               Container(
                 width: 8,
                 height: 8,
-                decoration: BoxDecoration(color: goalColor, shape: BoxShape.circle),
+                decoration:
+                    BoxDecoration(color: goalColor, shape: BoxShape.circle),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Objectif quotidien : ${fmtMinutes(_goal)}',
+                  '${AppStrings.t('daily_goal')} : ${fmtMinutes(_goal)}',
                   style: tx(12, w: FontWeight.w600, c: AppC.muted),
                 ),
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _setGoal(_goal - 30),
-                icon: const Icon(Icons.remove_circle_outline, color: AppC.muted),
+                icon:
+                    const Icon(Icons.remove_circle_outline, color: AppC.muted),
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
@@ -914,9 +895,6 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Carte 2 : compte rendu quotidien + graphique 7 jours interactif
-  // ---------------------------------------------------------------------------
   Widget _reportCard() {
     final today = _daily.last;
     final yesterday = _daily[5];
@@ -940,32 +918,39 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
     late final String headTitle;
     if (today == 0) {
       headIcon = Icons.hourglass_empty_rounded;
-      headTitle = 'Pas encore de données aujourd\'hui';
+      headTitle = AppStrings.t('no_data_today');
     } else if (ratio < 0.5) {
       headIcon = Icons.check_circle_rounded;
-      headTitle = 'Très bon rythme';
+      headTitle = AppStrings.t('great_pace');
     } else if (ratio < 0.8) {
       headIcon = Icons.trending_up_rounded;
-      headTitle = 'Rythme correct';
+      headTitle = AppStrings.t('good_pace');
     } else if (ratio < 1.0) {
       headIcon = Icons.warning_amber_rounded;
-      headTitle = 'Vous approchez de votre objectif';
+      headTitle = AppStrings.t('approaching_goal');
     } else {
       headIcon = Icons.error_outline_rounded;
-      headTitle = 'Objectif dépassé';
+      headTitle = AppStrings.t('goal_exceeded');
     }
     final headSub = today >= _goal
-        ? 'Dépassé de ${fmtMinutes(today - _goal)} sur un objectif de ${fmtMinutes(_goal)}.'
-        : 'Il reste ${fmtMinutes(_goal - today)} avant votre objectif (${(ratio * 100).round()} % atteint).';
+        ? AppStrings.t('exceeded_by', {
+            'diff': fmtMinutes(today - _goal),
+            'goal': fmtMinutes(_goal),
+          })
+        : AppStrings.t('remaining_before_goal', {
+            'diff': fmtMinutes(_goal - today),
+            'pct': '${(ratio * 100).round()}',
+          });
 
     final maxV = math.max(math.max(1, _goal), _daily.reduce(math.max));
     const chartH = 72.0;
     final goalH = chartH * _goal / maxV;
-    const letters = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
     final selD = _now.subtract(Duration(days: 6 - _selectedDay));
     final selV = _daily[_selectedDay];
-    final selName = _selectedDay == 6 ? 'Aujourd\'hui' : _dayNames[selD.weekday - 1];
+    final selName = _selectedDay == 6
+        ? AppStrings.t('today_label')
+        : AppStrings.t(_dayKeys[selD.weekday - 1]);
     final selDiff = selV - _goal;
     final selColor = _goalColor(selV / math.max(1, _goal));
 
@@ -981,16 +966,18 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
           Row(
             children: [
               Expanded(
-                child: Text('Compte rendu du jour', style: tx(16, w: FontWeight.w700)),
+                child: Text(AppStrings.t('daily_report'),
+                    style: tx(16, w: FontWeight.w700)),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: AppC.cardTint,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  '${_dayNames[_now.weekday - 1]} ${_now.day}',
+                  '${AppStrings.t(_dayKeys[_now.weekday - 1])} ${_now.day}',
                   style: tx(11, w: FontWeight.w600, c: AppC.muted),
                 ),
               ),
@@ -1036,8 +1023,10 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                   icon: Icons.history_rounded,
                   color: today > yesterday ? AppC.dusk : AppC.teal,
                   value: fmtMinutes(yesterday),
-                  label: 'Hier',
-                  caption: today > yesterday ? 'Déjà dépassé' : 'Pas encore atteint',
+                  label: AppStrings.t('yesterday'),
+                  caption: today > yesterday
+                      ? AppStrings.t('already_exceeded')
+                      : AppStrings.t('not_reached_yet'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -1046,10 +1035,10 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                   icon: Icons.show_chart_rounded,
                   color: AppC.indigo,
                   value: fmtMinutes(avg6),
-                  label: 'Moy. 6 jours',
+                  label: AppStrings.t('avg_6_days'),
                   caption: today > avg6
-                      ? '+${fmtMinutes(today - avg6)} auj.'
-                      : 'En dessous',
+                      ? '+${fmtMinutes(today - avg6)}'
+                      : AppStrings.t('below_avg'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -1057,17 +1046,19 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                 child: _StatTile(
                   icon: Icons.local_fire_department_rounded,
                   color: AppC.sun,
-                  value: '$streak j',
-                  label: 'Sous l\'objectif',
-                  caption: streak >= 3 ? 'Bravo !' : 'Continuez',
+                  value: '$streak d',
+                  label: AppStrings.t('under_goal'),
+                  caption: streak >= 3
+                      ? AppStrings.t('bravo')
+                      : AppStrings.t('keep_going'),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 20),
-          Text('7 derniers jours', style: tx(13, w: FontWeight.w700)),
+          Text(AppStrings.t('last_7_days'), style: tx(13, w: FontWeight.w700)),
           const SizedBox(height: 4),
-          Text('Touchez une barre pour voir le détail', style: tx(11, c: AppC.muted)),
+          Text(AppStrings.t('tap_bar_detail'), style: tx(11, c: AppC.muted)),
           const SizedBox(height: 12),
           SizedBox(
             height: chartH + 6,
@@ -1079,10 +1070,11 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                   bottom: goalH,
                   child: Container(height: 1, color: withA(AppC.dusk, 0.45)),
                 ),
-                Positioned(
-                  right: 0,
+                PositionedDirectional(
+                  end: 0,
                   bottom: goalH + 3,
-                  child: Text('objectif', style: tx(9, c: AppC.dusk)),
+                  child: Text(AppStrings.t('goal_marker'),
+                      style: tx(9, c: AppC.dusk)),
                 ),
                 Positioned.fill(
                   child: Row(
@@ -1111,7 +1103,9 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                                 decoration: BoxDecoration(
                                   color: sel
                                       ? AppC.indigo
-                                      : (over ? withA(AppC.dusk, 0.55) : AppC.cardTint),
+                                      : (over
+                                          ? withA(AppC.dusk, 0.55)
+                                          : AppC.cardTint),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
@@ -1130,10 +1124,14 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
             children: List.generate(7, (i) {
               final d = _now.subtract(Duration(days: 6 - i));
               final sel = i == _selectedDay;
+              final dayShort = AppStrings.t(_dayKeys[d.weekday - 1])
+                  .characters
+                  .first
+                  .toUpperCase();
               return Expanded(
                 child: Center(
                   child: Text(
-                    letters[d.weekday - 1],
+                    dayShort,
                     style: tx(
                       11,
                       w: sel ? FontWeight.w800 : FontWeight.w500,
@@ -1162,16 +1160,19 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                       const SizedBox(height: 2),
                       Text(
                         selV == 0
-                            ? 'Aucune donnée'
+                            ? AppStrings.t('no_data')
                             : (selDiff <= 0
-                                ? 'Sous l\'objectif de ${fmtMinutes(-selDiff)}'
-                                : 'Au-dessus de l\'objectif de ${fmtMinutes(selDiff)}'),
+                                ? AppStrings.t('under_goal_by',
+                                    {'diff': fmtMinutes(-selDiff)})
+                                : AppStrings.t('over_goal_by',
+                                    {'diff': fmtMinutes(selDiff)})),
                         style: tx(11, c: AppC.muted),
                       ),
                     ],
                   ),
                 ),
-                Text(fmtMinutes(selV), style: tx(20, w: FontWeight.w800, ls: -0.4)),
+                Text(fmtMinutes(selV),
+                    style: tx(20, w: FontWeight.w800, ls: -0.4)),
               ],
             ),
           ),
@@ -1179,11 +1180,12 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
           if (apps.isNotEmpty) ...[
             Row(
               children: [
-                const Icon(Icons.emoji_events_rounded, size: 18, color: AppC.sun),
+                const Icon(Icons.emoji_events_rounded,
+                    size: 18, color: AppC.sun),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'N°1 : ${apps.first.name} · ${fmtMinutes(apps.first.minutes)}',
+                    '#1 : ${apps.first.name} · ${fmtMinutes(apps.first.minutes)}',
                     style: tx(12, w: FontWeight.w600),
                   ),
                 ),
@@ -1192,7 +1194,8 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
             const SizedBox(height: 10),
           ],
           if (overs.isNotEmpty) ...[
-            Text('Limites atteintes', style: tx(12, w: FontWeight.w700, c: AppC.dusk)),
+            Text(AppStrings.t('limits_reached'),
+                style: tx(12, w: FontWeight.w700, c: AppC.dusk)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -1200,7 +1203,8 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
               children: [
                 for (final a in overs)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: withA(AppC.dusk, 0.12),
                       borderRadius: BorderRadius.circular(12),
@@ -1215,11 +1219,12 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
           ] else if (_appLimits.isNotEmpty)
             Row(
               children: [
-                const Icon(Icons.check_circle_rounded, size: 18, color: AppC.teal),
+                const Icon(Icons.check_circle_rounded,
+                    size: 18, color: AppC.teal),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Toutes vos limites sont respectées.',
+                    AppStrings.t('all_limits_respected'),
                     style: tx(12, w: FontWeight.w600, c: AppC.teal),
                   ),
                 ),
@@ -1227,7 +1232,7 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
             )
           else
             Text(
-              'Astuce : touchez une application ci-dessous pour lui fixer une limite.',
+              AppStrings.t('limit_tip'),
               style: tx(11, c: AppC.muted),
             ),
         ],
@@ -1235,18 +1240,16 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Carte 3 : classement des applications
-  // ---------------------------------------------------------------------------
   Widget _appsCard() {
     final apps = _apps;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Applications les plus utilisées', style: tx(14, w: FontWeight.w700)),
+          Text(AppStrings.t('most_used_apps'),
+              style: tx(14, w: FontWeight.w700)),
           const SizedBox(height: 4),
-          Text('Touchez une application pour voir sa fiche', style: tx(11, c: AppC.muted)),
+          Text(AppStrings.t('tap_app_sheet'), style: tx(11, c: AppC.muted)),
           const SizedBox(height: 12),
           for (var i = 0; i < apps.length; i++)
             Builder(
@@ -1254,21 +1257,25 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                 final app = apps[i];
                 final limit = _appLimits[app.name];
                 final exceeded = limit != null && app.minutes >= limit;
-                final near = limit != null && !exceeded && app.minutes >= limit * 0.8;
+                final near =
+                    limit != null && !exceeded && app.minutes >= limit * 0.8;
                 final isSelected = _selectedRingIndex == i;
                 final base = _ringColors[i % _ringColors.length];
                 final barColor = exceeded ? AppC.dusk : (near ? AppC.sun : base);
                 final barValue = limit != null
                     ? (app.minutes / limit).clamp(0.0, 1.0)
-                    : (app.minutes / math.max(1, apps.first.minutes)).clamp(0.0, 1.0);
+                    : (app.minutes / math.max(1, apps.first.minutes))
+                        .clamp(0.0, 1.0);
                 return InkWell(
                   borderRadius: BorderRadius.circular(14),
                   onTap: () => _showAppSheet(i),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                     margin: const EdgeInsets.only(bottom: 8),
                     decoration: BoxDecoration(
-                      color: isSelected ? withA(barColor, 0.08) : Colors.transparent,
+                      color:
+                          isSelected ? withA(barColor, 0.08) : Colors.transparent,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Column(
@@ -1279,7 +1286,8 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                             Container(
                               width: 10,
                               height: 10,
-                              decoration: BoxDecoration(color: base, shape: BoxShape.circle),
+                              decoration: BoxDecoration(
+                                  color: base, shape: BoxShape.circle),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -1287,7 +1295,9 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                                 app.name,
                                 style: tx(
                                   14,
-                                  w: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                  w: isSelected
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
                                 ),
                               ),
                             ),
@@ -1304,7 +1314,8 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                               borderRadius: BorderRadius.circular(10),
                               onTap: () => _editAppLimit(app.name),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: exceeded
                                       ? withA(AppC.dusk, 0.14)
@@ -1312,13 +1323,17 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  limit != null ? 'Lim. ${fmtMinutes(limit)}' : 'Limite',
+                                  limit != null
+                                      ? '${AppStrings.t('limit')} ${fmtMinutes(limit)}'
+                                      : AppStrings.t('limit'),
                                   style: tx(
                                     11,
                                     w: FontWeight.w700,
                                     c: exceeded
                                         ? AppC.dusk
-                                        : (limit != null ? AppC.indigo : AppC.muted),
+                                        : (limit != null
+                                            ? AppC.indigo
+                                            : AppC.muted),
                                   ),
                                 ),
                               ),
@@ -1344,9 +1359,12 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                           const SizedBox(height: 4),
                           Text(
                             exceeded
-                                ? 'Limite atteinte'
-                                : '${((app.minutes / limit) * 100).round()} % de la limite',
-                            style: tx(10, c: exceeded ? AppC.dusk : AppC.muted),
+                                ? AppStrings.t('limit_reached')
+                                : AppStrings.t('pct_of_limit', {
+                                    'pct': '${((app.minutes / limit) * 100).round()}',
+                                  }),
+                            style:
+                                tx(10, c: exceeded ? AppC.dusk : AppC.muted),
                           ),
                         ],
                       ],
@@ -1357,7 +1375,7 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
             ),
           if (_hidden.isNotEmpty)
             Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: TextButton.icon(
                 style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
@@ -1366,7 +1384,7 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                 onPressed: _unhideAll,
                 icon: const Icon(Icons.visibility_rounded, size: 16),
                 label: Text(
-                  'Réafficher ${_hidden.length} application${_hidden.length > 1 ? 's' : ''} masquée${_hidden.length > 1 ? 's' : ''}',
+                  AppStrings.t('unhide_apps', {'count': '${_hidden.length}'}),
                   style: tx(12, w: FontWeight.w600, c: AppC.muted),
                 ),
               ),
@@ -1381,7 +1399,8 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
       final remaining =
           Duration(milliseconds: _focusEnd - _now.millisecondsSinceEpoch);
       final totalMs = math.max(1, _focusTotalMin * 60000);
-      final progress = 1 - (remaining.inMilliseconds / totalMs).clamp(0.0, 1.0);
+      final progress =
+          1 - (remaining.inMilliseconds / totalMs).clamp(0.0, 1.0);
       final mm = remaining.inMinutes.toString().padLeft(2, '0');
       final ss = (remaining.inSeconds % 60).toString().padLeft(2, '0');
       return AppCard(
@@ -1412,37 +1431,39 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 12),
             Text(
-              'Posez le téléphone, je vous préviens à la fin.',
+              AppStrings.t('focus_running_hint'),
               style: tx(12, c: AppC.muted),
             ),
             const SizedBox(height: 8),
             TextButton(
               style: TextButton.styleFrom(foregroundColor: AppC.dusk),
               onPressed: _stopFocus,
-              child: const Text('Arrêter la session'),
+              child: Text(AppStrings.t('stop_session')),
             ),
           ],
         ),
       );
     }
 
+    final modes = _modes;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Modes anti-procrastination', style: tx(16, w: FontWeight.w700)),
+          Text(AppStrings.t('anti_procrastination'),
+              style: tx(16, w: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(
-            'Lancez une session : une notification vous prévient à la fin.',
+            AppStrings.t('focus_desc'),
             style: tx(12, c: AppC.muted),
           ),
           const SizedBox(height: 14),
-          for (var i = 0; i < _modes.length; i++) ...[
+          for (var i = 0; i < modes.length; i++) ...[
             _FocusModeTile(
-              mode: _modes[i],
-              onTap: () => _startFocus(_modes[i]),
+              mode: modes[i],
+              onTap: () => _startFocus(modes[i]),
             ),
-            if (i < _modes.length - 1) const SizedBox(height: 10),
+            if (i < modes.length - 1) const SizedBox(height: 10),
           ],
         ],
       ),
@@ -1455,7 +1476,8 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Conseil du moment', style: tx(13, w: FontWeight.w700, c: AppC.muted)),
+          Text(AppStrings.t('tip_of_moment'),
+              style: tx(13, w: FontWeight.w700, c: AppC.muted)),
           const SizedBox(height: 12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1474,9 +1496,11 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(tip.title, style: tx(15, w: FontWeight.w700)),
+                    Text(AppStrings.t(tip.titleKey),
+                        style: tx(15, w: FontWeight.w700)),
                     const SizedBox(height: 2),
-                    Text(tip.text, style: tx(13, c: AppC.muted, h: 1.35)),
+                    Text(AppStrings.t(tip.textKey),
+                        style: tx(13, c: AppC.muted, h: 1.35)),
                   ],
                 ),
               ),
@@ -1490,20 +1514,23 @@ class _SpacePageState extends State<SpacePage> with WidgetsBindingObserver {
               childrenPadding: EdgeInsets.zero,
               iconColor: AppC.muted,
               collapsedIconColor: AppC.muted,
-              title: Text('Tous les conseils', style: tx(14, w: FontWeight.w600)),
+              title: Text(AppStrings.t('all_tips'),
+                  style: tx(14, w: FontWeight.w600)),
               children: [
                 for (final t in _tips)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                     leading: Icon(t.icon, color: AppC.indigo, size: 20),
-                    title: Text(t.title, style: tx(14, w: FontWeight.w600)),
-                    subtitle: Text(t.text, style: tx(12, c: AppC.muted)),
+                    title: Text(AppStrings.t(t.titleKey),
+                        style: tx(14, w: FontWeight.w600)),
+                    subtitle: Text(AppStrings.t(t.textKey),
+                        style: tx(12, c: AppC.muted)),
                   ),
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
-                    'Conseils généraux de bien-être, ils ne remplacent pas un avis médical.',
+                    AppStrings.t('medical_disclaimer'),
                     style: tx(11, c: AppC.muted),
                   ),
                 ),
@@ -1543,7 +1570,7 @@ class _StatTile extends StatelessWidget {
           const SizedBox(height: 8),
           FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: Text(value, style: tx(16, w: FontWeight.w800, ls: -0.3)),
           ),
           const SizedBox(height: 2),
@@ -1657,9 +1684,9 @@ class _SegmentedRingPainter extends CustomPainter {
     const baseStrokeW = 12.0;
     const gap = 0.08;
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = math.min(size.width, size.height) / 2 - (baseStrokeW + 3) / 2;
+    final radius =
+        math.min(size.width, size.height) / 2 - (baseStrokeW + 3) / 2;
 
-    // Anneau extérieur : répartition par application
     canvas.drawCircle(
       center,
       radius,
@@ -1674,7 +1701,8 @@ class _SegmentedRingPainter extends CustomPainter {
 
     for (var i = 0; i < segments.length; i++) {
       final seg = segments[i];
-      final sweep = ((seg.$1 / math.max(0.01, totalWeight)) * 2 * math.pi) - gap;
+      final sweep =
+          ((seg.$1 / math.max(0.01, totalWeight)) * 2 * math.pi) - gap;
       if (sweep > 0.04) {
         final isSelected = selectedIndex == i;
         final isDimmed = selectedIndex != null && !isSelected;
@@ -1693,7 +1721,6 @@ class _SegmentedRingPainter extends CustomPainter {
       startAngle += sweep + gap;
     }
 
-    // Anneau intérieur : progression vers l'objectif quotidien
     final goalR = radius - 22;
     canvas.drawCircle(
       center,

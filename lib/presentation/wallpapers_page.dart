@@ -7,13 +7,14 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/native_bridge.dart';
+import 'app_locale.dart';
 import 'ui.dart';
 
 class _WallpaperPack {
   const _WallpaperPack({
     required this.id,
-    required this.title,
-    required this.subtitle,
+    required this.titleKey,
+    required this.subtitleKey,
     required this.icon,
     required this.accent,
     required this.dawnAsset,
@@ -23,8 +24,8 @@ class _WallpaperPack {
   });
 
   final String id;
-  final String title;
-  final String subtitle;
+  final String titleKey;
+  final String subtitleKey;
   final IconData icon;
   final Color accent;
   final String dawnAsset;
@@ -43,8 +44,8 @@ class _WallpaperPack {
 const _packs = [
   _WallpaperPack(
     id: 'snow_mountain',
-    title: 'Montagne enneigée',
-    subtitle: 'Sommets blancs & lumière alpine',
+    titleKey: 'pack_snow_t',
+    subtitleKey: 'pack_snow_s',
     icon: Icons.landscape_rounded,
     accent: AppC.sky,
     dawnAsset: 'assets/wallpapers/snow_mountain/dawn.jpg',
@@ -54,8 +55,8 @@ const _packs = [
   ),
   _WallpaperPack(
     id: 'ancient_temple',
-    title: 'Temple antique',
-    subtitle: 'Architecture sacrée & sérénité',
+    titleKey: 'pack_temple_t',
+    subtitleKey: 'pack_temple_s',
     icon: Icons.account_balance_rounded,
     accent: AppC.sun,
     dawnAsset: 'assets/wallpapers/ancient_temple/dawn.jpg',
@@ -65,8 +66,8 @@ const _packs = [
   ),
   _WallpaperPack(
     id: 'sea',
-    title: 'Mer',
-    subtitle: 'Océan, vagues & horizon calme',
+    titleKey: 'pack_sea_t',
+    subtitleKey: 'pack_sea_s',
     icon: Icons.water_rounded,
     accent: AppC.teal,
     dawnAsset: 'assets/wallpapers/sea/dawn.jpg',
@@ -76,8 +77,8 @@ const _packs = [
   ),
   _WallpaperPack(
     id: 'desert_1',
-    title: 'Désert I',
-    subtitle: 'Dunes dorées & grands espaces',
+    titleKey: 'pack_desert1_t',
+    subtitleKey: 'pack_desert1_s',
     icon: Icons.wb_sunny_rounded,
     accent: Color(0xFFE07A5F),
     dawnAsset: 'assets/wallpapers/desert_1/dawn.jpg',
@@ -87,8 +88,8 @@ const _packs = [
   ),
   _WallpaperPack(
     id: 'desert_2',
-    title: 'Désert II',
-    subtitle: 'Reliefs minéraux & ciel pur',
+    titleKey: 'pack_desert2_t',
+    subtitleKey: 'pack_desert2_s',
     icon: Icons.terrain_rounded,
     accent: AppC.dusk,
     dawnAsset: 'assets/wallpapers/desert_2/dawn.jpg',
@@ -98,8 +99,8 @@ const _packs = [
   ),
   _WallpaperPack(
     id: 'forest',
-    title: 'Forêt',
-    subtitle: 'Canopée verte & fraîcheur naturelle',
+    titleKey: 'pack_forest_t',
+    subtitleKey: 'pack_forest_s',
     icon: Icons.forest_rounded,
     accent: AppC.indigo,
     dawnAsset: 'assets/wallpapers/forest/dawn.jpg',
@@ -139,7 +140,8 @@ class _WallpapersPageState extends State<WallpapersPage> {
     setState(() {
       _prefs = p;
       _customPaths = custom;
-      _selectedPackId = p.getString('selected_wallpaper_pack') ?? 'snow_mountain';
+      _selectedPackId =
+          p.getString('selected_wallpaper_pack') ?? 'snow_mountain';
     });
   }
 
@@ -192,11 +194,14 @@ class _WallpapersPageState extends State<WallpapersPage> {
     try {
       await _prefs?.setString('selected_wallpaper_pack', pack.id);
 
-      final dawnFile = await _materialiseAsset(pack.dawnAsset, '${pack.id}_dawn');
-      final afternoonFile =
-          await _materialiseAsset(pack.afternoonAsset, '${pack.id}_afternoon');
-      final duskFile = await _materialiseAsset(pack.duskAsset, '${pack.id}_dusk');
-      final nightFile = await _materialiseAsset(pack.nightAsset, '${pack.id}_night');
+      final dawnFile =
+          await _materialiseAsset(pack.dawnAsset, '${pack.id}_dawn');
+      final afternoonFile = await _materialiseAsset(
+          pack.afternoonAsset, '${pack.id}_afternoon');
+      final duskFile =
+          await _materialiseAsset(pack.duskAsset, '${pack.id}_dusk');
+      final nightFile =
+          await _materialiseAsset(pack.nightAsset, '${pack.id}_night');
 
       if (dawnFile != null) await _bridge.importWallpaper('sunrise', dawnFile);
       if (afternoonFile != null) {
@@ -212,7 +217,8 @@ class _WallpapersPageState extends State<WallpapersPage> {
           '${pack.id}_active',
         );
         if (activeFile != null) {
-          await _bridge.importWallpaper(_momentToNativePhase(moment), activeFile);
+          await _bridge.importWallpaper(
+              _momentToNativePhase(moment), activeFile);
         }
         await _bridge.applyPhaseNow(_momentToNativePhase(moment));
       }
@@ -220,12 +226,7 @@ class _WallpapersPageState extends State<WallpapersPage> {
       await _load();
       if (!mounted) return;
       HapticFeedback.mediumImpact();
-      showToast(
-        context,
-        applyNow
-            ? 'Thème « ${pack.title} » activé et appliqué'
-            : 'Thème « ${pack.title} » sélectionné',
-      );
+      showToast(context, AppStrings.t(pack.titleKey));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -249,7 +250,7 @@ class _WallpapersPageState extends State<WallpapersPage> {
       }
       if (!mounted) return;
       HapticFeedback.selectionClick();
-      showToast(context, 'Fond « ${pack.title} · $label » appliqué');
+      showToast(context, '${AppStrings.t(pack.titleKey)} · $label');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -268,7 +269,8 @@ class _WallpapersPageState extends State<WallpapersPage> {
           final current = moments[currentIdx];
           return Dialog(
             backgroundColor: AppC.card,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -280,14 +282,16 @@ class _WallpapersPageState extends State<WallpapersPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(pack.title, style: tx(16, w: FontWeight.w700)),
+                            Text(AppStrings.t(pack.titleKey),
+                                style: tx(16, w: FontWeight.w700)),
                             Text(current.$2, style: tx(12, c: AppC.muted)),
                           ],
                         ),
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(Icons.close_rounded, color: AppC.muted),
+                        icon:
+                            const Icon(Icons.close_rounded, color: AppC.muted),
                       ),
                     ],
                   ),
@@ -326,7 +330,8 @@ class _WallpapersPageState extends State<WallpapersPage> {
                             style: tx(11, w: FontWeight.w600),
                           ),
                           selected: i == currentIdx,
-                          onSelected: (_) => setDialogState(() => currentIdx = i),
+                          onSelected: (_) =>
+                              setDialogState(() => currentIdx = i),
                         ),
                     ],
                   ),
@@ -339,7 +344,7 @@ class _WallpapersPageState extends State<WallpapersPage> {
                             Navigator.pop(ctx);
                             _applySingleMoment(pack, current.$1, current.$2);
                           },
-                          child: const Text('Appliquer ce fond'),
+                          child: Text(AppStrings.t('apply_this_wallpaper')),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -353,7 +358,7 @@ class _WallpapersPageState extends State<WallpapersPage> {
                             Navigator.pop(ctx);
                             _selectPack(pack, applyNow: true);
                           },
-                          child: const Text('Choisir le thème'),
+                          child: Text(AppStrings.t('choose_theme')),
                         ),
                       ),
                     ],
@@ -371,36 +376,25 @@ class _WallpapersPageState extends State<WallpapersPage> {
     final x = await _picker.pickImage(source: ImageSource.gallery);
     if (x == null) return;
     setState(() => _busy = true);
-    final path = await _bridge.importWallpaper('original', x.path);
+    await _bridge.importWallpaper('original', x.path);
     await _load();
     if (!mounted) return;
     setState(() => _busy = false);
     HapticFeedback.selectionClick();
-    showToast(
-      context,
-      path == null ? 'Image impossible à lire' : 'Fond habituel enregistré',
-    );
   }
 
   Future<void> _captureOriginal() async {
     setState(() => _busy = true);
-    final path = await _bridge.captureOriginalWallpaper();
+    await _bridge.captureOriginalWallpaper();
     await _load();
     if (!mounted) return;
     setState(() => _busy = false);
     HapticFeedback.selectionClick();
-    showToast(
-      context,
-      path == null
-          ? 'Capture impossible : choisissez votre image manuellement'
-          : 'Fond d\'écran actuel enregistré',
-    );
   }
 
   Future<void> _resetOriginal() async {
     await _bridge.removeWallpaper('original');
     await _load();
-    if (mounted) showToast(context, 'Fond habituel réinitialisé');
   }
 
   @override
@@ -414,22 +408,22 @@ class _WallpapersPageState extends State<WallpapersPage> {
           ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
             children: [
-              Text('Personnalisation', style: tx(13, c: AppC.muted)),
+              Text(AppStrings.t('personalization'), style: tx(13, c: AppC.muted)),
               const SizedBox(height: 2),
               Text(
-                'Catalogue de fonds',
+                AppStrings.t('wallpapers_catalog'),
                 style: tx(28, w: FontWeight.w800, ls: -0.5),
               ),
               const SizedBox(height: 6),
               Text(
-                'Touchez une image pour l\'agrandir et consulter les 4 moments avant de choisir.',
+                AppStrings.t('wallpapers_help'),
                 style: tx(13, c: AppC.muted, h: 1.35),
               ),
               const SizedBox(height: 18),
               _originalCard(hasOriginal),
               const SizedBox(height: 22),
               Text(
-                'THÈMES DISPONIBLES (6 × 4 IMAGES)',
+                AppStrings.t('available_themes'),
                 style: tx(11, w: FontWeight.w700, c: AppC.muted, ls: 1.1),
               ),
               const SizedBox(height: 12),
@@ -474,12 +468,13 @@ class _WallpapersPageState extends State<WallpapersPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Mon fond habituel', style: tx(15, w: FontWeight.w700)),
+                    Text(AppStrings.t('my_wallpaper'),
+                        style: tx(15, w: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text(
                       hasOriginal
-                          ? 'Enregistré · restauré lors des pauses'
-                          : 'Non défini · restauré lors des pauses',
+                          ? AppStrings.t('wallpaper_set')
+                          : AppStrings.t('wallpaper_not_set'),
                       style: tx(
                         12,
                         w: hasOriginal ? FontWeight.w600 : FontWeight.w500,
@@ -514,7 +509,9 @@ class _WallpapersPageState extends State<WallpapersPage> {
                   foregroundColor: AppC.indigo,
                 ),
                 onPressed: _pickOriginal,
-                child: Text(hasOriginal ? 'Changer' : 'Choisir'),
+                child: Text(hasOriginal
+                    ? AppStrings.t('change')
+                    : AppStrings.t('choose')),
               ),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
@@ -523,7 +520,7 @@ class _WallpapersPageState extends State<WallpapersPage> {
                   side: const BorderSide(color: AppC.stroke),
                 ),
                 onPressed: _captureOriginal,
-                child: const Text('Capturer actuel'),
+                child: Text(AppStrings.t('capture_current')),
               ),
               if (hasOriginal)
                 TextButton(
@@ -532,7 +529,7 @@ class _WallpapersPageState extends State<WallpapersPage> {
                     foregroundColor: AppC.muted,
                   ),
                   onPressed: _resetOriginal,
-                  child: const Text('Effacer'),
+                  child: Text(AppStrings.t('clear')),
                 ),
             ],
           ),
@@ -543,10 +540,10 @@ class _WallpapersPageState extends State<WallpapersPage> {
 
   Widget _packCard(_WallpaperPack pack, {required bool isSelected}) {
     final moments = [
-      ('dawn', 'Aube', pack.dawnAsset),
-      ('afternoon', 'Après-midi', pack.afternoonAsset),
-      ('dusk', 'Crépuscule', pack.duskAsset),
-      ('night', 'Nuit', pack.nightAsset),
+      ('dawn', AppStrings.t('dawn'), pack.dawnAsset),
+      ('afternoon', AppStrings.t('afternoon'), pack.afternoonAsset),
+      ('dusk', AppStrings.t('dusk'), pack.duskAsset),
+      ('night', AppStrings.t('night'), pack.nightAsset),
     ];
 
     return Container(
@@ -585,21 +582,24 @@ class _WallpapersPageState extends State<WallpapersPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(pack.title, style: tx(16, w: FontWeight.w700)),
+                    Text(AppStrings.t(pack.titleKey),
+                        style: tx(16, w: FontWeight.w700)),
                     const SizedBox(height: 2),
-                    Text(pack.subtitle, style: tx(12, c: AppC.muted)),
+                    Text(AppStrings.t(pack.subtitleKey),
+                        style: tx(12, c: AppC.muted)),
                   ],
                 ),
               ),
               if (isSelected)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
                     color: withA(pack.accent, 0.14),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    'Actif',
+                    AppStrings.t('active'),
                     style: tx(11, w: FontWeight.w700, c: pack.accent),
                   ),
                 ),
@@ -663,7 +663,7 @@ class _WallpapersPageState extends State<WallpapersPage> {
                     ),
                     onPressed: () => _selectPack(pack, applyNow: true),
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: const Text('Réappliquer ce thème'),
+                    label: Text(AppStrings.t('reapply_theme')),
                   )
                 : FilledButton(
                     style: FilledButton.styleFrom(
@@ -675,7 +675,7 @@ class _WallpapersPageState extends State<WallpapersPage> {
                       ),
                     ),
                     onPressed: () => _selectPack(pack, applyNow: true),
-                    child: const Text('Choisir ce thème'),
+                    child: Text(AppStrings.t('choose_theme')),
                   ),
           ),
         ],

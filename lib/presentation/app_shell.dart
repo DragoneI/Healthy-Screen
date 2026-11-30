@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_locale.dart';
 import 'home_page.dart';
 import 'space_page.dart';
 import 'ui.dart';
@@ -47,7 +48,7 @@ class _AppShellState extends State<AppShell> {
               return tx(
                 11,
                 w: selected ? FontWeight.w700 : FontWeight.w500,
-                c: selected ? AppC.indigo: AppC.muted,
+                c: selected ? AppC.indigo : AppC.muted,
               );
             }),
             iconTheme: WidgetStateProperty.resolveWith((states) {
@@ -61,21 +62,21 @@ class _AppShellState extends State<AppShell> {
           child: NavigationBar(
             selectedIndex: _i,
             onDestinationSelected: (i) => setState(() => _i = i),
-            destinations: const [
+            destinations: [
               NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
-                label: 'Accueil',
+                icon: const Icon(Icons.home_outlined),
+                selectedIcon: const Icon(Icons.home_rounded),
+                label: AppStrings.t('nav_home'),
               ),
               NavigationDestination(
-                icon: Icon(Icons.pie_chart_outline_rounded),
-                selectedIcon: Icon(Icons.pie_chart_rounded),
-                label: 'Mon espace',
+                icon: const Icon(Icons.pie_chart_outline_rounded),
+                selectedIcon: const Icon(Icons.pie_chart_rounded),
+                label: AppStrings.t('nav_space'),
               ),
               NavigationDestination(
-                icon: Icon(Icons.auto_awesome_mosaic_outlined),
-                selectedIcon: Icon(Icons.auto_awesome_mosaic_rounded),
-                label: 'Fonds',
+                icon: const Icon(Icons.auto_awesome_mosaic_outlined),
+                selectedIcon: const Icon(Icons.auto_awesome_mosaic_rounded),
+                label: AppStrings.t('nav_wallpapers'),
               ),
             ],
           ),

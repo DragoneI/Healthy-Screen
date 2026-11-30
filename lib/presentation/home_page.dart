@@ -14,7 +14,8 @@ import 'onboarding_page.dart';
 import 'ui.dart';
 
 class _Phase {
-  const _Phase(this.label, this.subtitle, this.icon, this.color, this.progress);
+  const _Phase(this.id, this.label, this.subtitle, this.icon, this.color, this.progress);
+  final String id;
   final String label;
   final String subtitle;
   final IconData icon;
@@ -42,7 +43,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   TimeOfDay _night = const TimeOfDay(hour: 22, minute: 0);
   double _brightness = 50;
 
-  /// 0 = actif · -1 = pause manuelle · >0 = pause jusqu'à ce timestamp (ms)
   int _pauseUntil = 0;
 
   bool _write = false;
@@ -154,16 +154,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     showToast(
       context,
       value == 0
-          ? 'Automatisation reprise · fond d\'écran réappliqué'
+          ? AppStrings.t('toast_resumed')
           : hasOriginal
-              ? 'En pause · votre fond habituel est remis'
-              : 'En pause · fond par défaut remis. Choisissez « Mon fond habituel » dans l\'onglet Fonds',
+              ? AppStrings.t('toast_paused_orig')
+              : AppStrings.t('toast_paused_def'),
     );
   }
 
   Future<void> _applyNight(TimeOfDay t) async {
     if (!(_min(_sunset) < _min(t))) {
-      showToast(context, 'La nuit doit commencer après le coucher du soleil');
+      showToast(context, AppStrings.t('toast_night_order'));
       return;
     }
     setState(() => _night = t);
@@ -205,7 +205,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final ss = which == 'sunset' ? picked : _sunset;
     final nt = which == 'night' ? picked : _night;
     if (!(_min(sr) < _min(af) && _min(af) < _min(ss) && _min(ss) < _min(nt))) {
-      showToast(context, 'Ordre attendu : matin → après-midi → crépuscule → nuit');
+      showToast(context, AppStrings.t('toast_slots_order'));
       return;
     }
     setState(() {
@@ -243,26 +243,26 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 ),
               ),
               const SizedBox(height: 16),
-              Text('Mettre en pause', style: tx(20, w: FontWeight.w700)),
+              Text(AppStrings.t('pause_sheet_title'), style: tx(20, w: FontWeight.w700)),
               const SizedBox(height: 4),
               Text(
-                'Le fond d\'écran et la luminosité ne changeront plus pendant ce temps.',
+                AppStrings.t('pause_sheet_sub'),
                 style: tx(13, c: AppC.muted),
               ),
               const SizedBox(height: 12),
               _SheetOption(
                 icon: Icons.timer_outlined,
-                label: '1 heure',
+                label: AppStrings.t('pause_1h'),
                 onTap: () => Navigator.pop(ctx, 1),
               ),
               _SheetOption(
                 icon: Icons.wb_twilight_rounded,
-                label: 'Jusqu\'à demain matin',
+                label: AppStrings.t('pause_until_morning'),
                 onTap: () => Navigator.pop(ctx, 2),
               ),
               _SheetOption(
                 icon: Icons.all_inclusive_rounded,
-                label: 'Jusqu\'à ce que je reprenne',
+                label: AppStrings.t('pause_until_resume'),
                 onTap: () => Navigator.pop(ctx, 3),
               ),
             ],
@@ -292,7 +292,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     try {
       await _bridge.applyPhaseNow(phase);
       await Future<void>.delayed(const Duration(milliseconds: 1500));
-      if (mounted) showToast(context, 'Phase « $label » appliquée');
+      if (mounted) {
+        showToast(context, '${AppStrings.t('toast_phase_applied')} : $label');
+      }
     } finally {
       if (mounted) setState(() => _applyingPhase = null);
     }
@@ -309,8 +311,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       final nightSpan = ((1440 - nt) + sr).clamp(1, 1440);
       final elapsed = n >= nt ? (n - nt) : ((1440 - nt) + n);
       return _Phase(
-        'Nuit',
-        'Écran apaisé pour préparer le sommeil',
+        'night',
+        AppStrings.t('night'),
+        AppStrings.t('phase_night_sub'),
         Icons.bedtime_rounded,
         AppC.night,
         (elapsed / nightSpan).clamp(0.08, 1.0),
@@ -319,8 +322,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (n >= ss) {
       final span = (nt - ss).clamp(1, 1440);
       return _Phase(
-        'Crépuscule',
-        'Transition douce vers la nuit',
+        'sunset',
+        AppStrings.t('dusk'),
+        AppStrings.t('phase_dusk_sub'),
         Icons.wb_twilight_rounded,
         AppC.dusk,
         ((n - ss) / span).clamp(0.08, 1.0),
@@ -329,8 +333,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (n >= af) {
       final span = (ss - af).clamp(1, 1440);
       return _Phase(
-        'Après-midi',
-        'Lumière équilibrée de l\'après-midi',
+        'afternoon',
+        AppStrings.t('afternoon'),
+        AppStrings.t('phase_afternoon_sub'),
         Icons.light_mode_rounded,
         const Color(0xFF38BDF8),
         ((n - af) / span).clamp(0.08, 1.0),
@@ -338,8 +343,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
     final span = (af - sr).clamp(1, 1440);
     return _Phase(
-      'Matin',
-      'Écran à pleine énergie',
+      'sunrise',
+      AppStrings.t('morning'),
+      AppStrings.t('phase_morning_sub'),
       Icons.wb_sunny_rounded,
       AppC.sun,
       ((n - sr) / span).clamp(0.08, 1.0),
@@ -364,10 +370,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   String get _pauseLabel {
-    if (_pauseUntil == -1) return 'Pause manuelle active';
+    if (_pauseUntil == -1) return AppStrings.t('pause_manual');
     final d = DateTime.fromMillisecondsSinceEpoch(_pauseUntil);
     final tomorrow = d.day != _now.day;
-    return 'Jusqu\'à ${tomorrow ? 'demain ' : ''}${hhmm(d.hour, d.minute)}';
+    final prefix = AppStrings.t('pause_until');
+    final tom = tomorrow ? '${AppStrings.t('tomorrow')} ' : '';
+    return '$prefix $tom${hhmm(d.hour, d.minute)}';
   }
 
   @override
@@ -376,10 +384,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         [!_write, !_exact, !_notif, !_batteryOk].where((e) => e).length;
     return ListView(
       padding: EdgeInsets.zero,
+
       children: [
         _buildTopHeroHeader(),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          padding: const EdgeInsets.fromLTRB(8, 14, 20, 12),
           child: Column(
             children: [
               _buildSmartTipCard(),
@@ -394,9 +403,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               const SizedBox(height: 16),
               _buildSlots(),
               const SizedBox(height: 16),
-              _buildBrightness(),
-              const SizedBox(height: 16),
               _buildLanguageAndGuideCard(),
+              const SizedBox(height: 16),
+              _buildBrightness(),
             ],
           ),
         ),
@@ -409,16 +418,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final accent = _paused ? AppC.muted : phase.color;
     final next = _next;
     final remaining = next.$2.difference(_now);
-    final scoreValue =
-        _paused ? 'PAUSE' : '${(phase.progress * 100).round()}%';
+    final scoreValue = _paused
+        ? AppStrings.t('paused_badge').toUpperCase()
+        : '${(phase.progress * 100).round()}%';
 
     final nowMin = _now.hour * 60 + _now.minute;
     final isNight = nowMin >= _min(_night) || nowMin < _min(_sunrise);
     final isEvening = nowMin >= _min(_sunset) || _now.hour >= 18;
 
     final topRightGreeting = isEvening
-        ? 'Bonsoir'
-        : (_now.hour < 12 ? 'Bonjour' : 'Bon après-midi');
+        ? AppStrings.t('greeting_evening')
+        : (_now.hour < 12
+            ? AppStrings.t('greeting_morning')
+            : AppStrings.t('greeting_afternoon'));
     final topRightIcon = isNight
         ? Icons.bedtime_rounded
         : (isEvening ? Icons.wb_twilight_rounded : Icons.wb_sunny_rounded);
@@ -426,78 +438,77 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         isNight ? AppC.night : (isEvening ? AppC.dusk : AppC.sun);
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppC.bgTop, withA(AppC.bgTop, 0.35), AppC.bg],
-          stops: const [0.0, 0.65, 1.0],
+  decoration: BoxDecoration(
+    gradient: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [AppC.bgTop, withA(AppC.bgTop, 0.35), AppC.bg],
+      stops: const [0.0, 0.65, 1.0],
+    ),
+  ),
+  child: SafeArea(
+    bottom: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(12, 14, 20, 12),
+      child: Column(
+            children: [
+             Row(
+  crossAxisAlignment: CrossAxisAlignment.center,
+  children: [
+    Expanded(
+      child: Transform.translate(
+        offset: const Offset(-10, 0), // négatif = vers la gauche
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: SvgPicture.asset(
+            'assets/icons/healthy_screen_logo.svg',
+            height: 36,
+            fit: BoxFit.contain,
+            alignment: Alignment.centerLeft,
+            colorFilter: const ColorFilter.mode(
+              AppC.indigo,
+              BlendMode.srcIn,
+            ),
+            placeholderBuilder: (_) => Text(
+              'Healthy Screen',
+              style: tx(24, w: FontWeight.w800, ls: -0.5),
+            ),
+          ),
         ),
       ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
-          child: Column(
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Transform.translate(
-                      offset: const Offset(-15, 0),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: SvgPicture.asset(
-                          'assets/icons/healthy_screen_logo.svg',
-                          height: 36,
-                          fit: BoxFit.contain,
-                          alignment: Alignment.centerLeft,
-                          colorFilter: const ColorFilter.mode(
-                            AppC.indigo,
-                            BlendMode.srcIn,
-                          ),
-                          placeholderBuilder: (_) => Text(
-                            'Healthy Screen',
-                            style: tx(24, w: FontWeight.w800, ls: -0.5),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: AppC.card,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: withA(const Color(0xFF2D3766), 0.05),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          topRightIcon,
-                          size: 16,
-                          color: topRightColor,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          topRightGreeting,
-                          style: tx(12, w: FontWeight.w700, c: AppC.ink),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+    ),
+    const SizedBox(width: 8),
+    Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: AppC.card,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: withA(const Color(0xFF2D3766), 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            topRightIcon,
+            size: 16,
+            color: topRightColor,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            topRightGreeting,
+            style: tx(12, w: FontWeight.w700, c: AppC.ink),
+          ),
+        ],
+      ),
+    ),
+  ],
+),
               const SizedBox(height: 22),
               SizedBox(
                 width: 158,
@@ -512,14 +523,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          _paused ? 'Pause' : 'Rythme',
+                          _paused
+                              ? AppStrings.t('paused_badge')
+                              : AppStrings.t('rhythm'),
                           style: tx(12, w: FontWeight.w600, c: AppC.muted),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           scoreValue,
                           style: tx(
-                            _paused ? 22 : 28,
+                            _paused ? 20 : 28,
                             w: FontWeight.w800,
                             ls: -0.6,
                           ),
@@ -528,7 +541,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         Text(
                           _paused
                               ? _pauseLabel
-                              : 'dans ${_fmtDuration(remaining)}',
+                              : '${AppStrings.t('in_duration')} ${_fmtDuration(remaining)}',
+                          textAlign: TextAlign.center,
                           style: tx(11, w: FontWeight.w600, c: accent),
                         ),
                       ],
@@ -539,8 +553,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               const SizedBox(height: 12),
               Text(
                 _paused
-                    ? 'Votre fond habituel est restauré pendant la pause.'
-                    : '${phase.subtitle} · ${next.$1} dans ${_fmtDuration(remaining)}',
+                    ? AppStrings.t('paused_subtitle')
+                    : '${phase.subtitle} · ${next.$1} ${AppStrings.t('in_duration')} ${_fmtDuration(remaining)}',
                 textAlign: TextAlign.center,
                 style: tx(12, c: AppC.muted),
               ),
@@ -587,6 +601,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final nightStart = (bed - 60) % 1440;
     final target = TimeOfDay(hour: nightStart ~/ 60, minute: nightStart % 60);
     final already = _min(_night) == nightStart;
+    final targetStr = hhmm(target.hour, target.minute);
 
     return Container(
       width: double.infinity,
@@ -626,20 +641,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ),
               const SizedBox(width: 10),
               Text(
-                'Conseil sommeil',
+                AppStrings.t('sleep_tip_title'),
                 style: tx(13, w: FontWeight.w700, c: withA(Colors.white, 0.9)),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Text(
-            'Pour 5 cycles complets avant ${hhmm(_sunrise.hour, _sunrise.minute)}, '
-            'couchez-vous vers ${hhmm(bed ~/ 60, bed % 60)}.',
+            AppStrings.t('sleep_tip_body', {
+              'sunrise': hhmm(_sunrise.hour, _sunrise.minute),
+              'bed': hhmm(bed ~/ 60, bed % 60),
+            }),
             style: tx(14, w: FontWeight.w500, c: Colors.white, h: 1.4),
           ),
           const SizedBox(height: 14),
           Align(
-            alignment: Alignment.centerRight,
+            alignment: AlignmentDirectional.centerEnd,
             child: already
                 ? Container(
                     padding:
@@ -655,7 +672,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                             color: Colors.white, size: 15),
                         const SizedBox(width: 6),
                         Text(
-                          'Nuit réglée à ${hhmm(target.hour, target.minute)}',
+                          AppStrings.t('sleep_tip_done', {'time': targetStr}),
                           style: tx(12, w: FontWeight.w600, c: Colors.white),
                         ),
                       ],
@@ -673,7 +690,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     ),
                     onPressed: () => _applyNight(target),
                     child: Text(
-                      'Passer nuit à ${hhmm(target.hour, target.minute)}',
+                      AppStrings.t('sleep_tip_cta', {'time': targetStr}),
                       style: tx(12, w: FontWeight.w700, c: Colors.white),
                     ),
                   ),
@@ -713,7 +730,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             )
           else
             Text(
-              'Appliquez instantanément le fond d\'écran d\'une phase',
+              AppStrings.t('test_mood_sub'),
               style: tx(12, c: AppC.muted),
             ),
           const SizedBox(height: 16),
@@ -728,13 +745,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     icon: Icons.wb_sunny_rounded,
                     label: AppStrings.t('morning'),
                     color: AppC.sun,
-                    onTap: () => _previewPhase('sunrise', AppStrings.t('morning')),
+                    onTap: () =>
+                        _previewPhase('sunrise', AppStrings.t('morning')),
                   ),
                   _CircleAction(
                     icon: Icons.light_mode_rounded,
                     label: AppStrings.t('afternoon'),
                     color: const Color(0xFF38BDF8),
-                    onTap: () => _previewPhase('afternoon', AppStrings.t('afternoon')),
+                    onTap: () =>
+                        _previewPhase('afternoon', AppStrings.t('afternoon')),
                   ),
                   _CircleAction(
                     icon: Icons.wb_twilight_rounded,
@@ -758,13 +777,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Widget _buildLanguageAndGuideCard() {
-    final currentCode = AppLocaleController.instance.code;
+    final ctrl = AppLocaleController.instance;
     const langs = [
-      ('fr', 'FR · Français'),
-      ('en', 'EN · English'),
-      ('es', 'ES · Español'),
-      ('ar', 'AR · العربية'),
+      ('fr', 'Français'),
+      ('en', 'English'),
+      ('es', 'Español'),
+      ('ar', 'العربية'),
     ];
+    final currentLabel = langs
+        .firstWhere((e) => e.$1 == ctrl.code, orElse: () => langs.first)
+        .$2;
 
     return AppCard(
       child: Column(
@@ -772,35 +794,89 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         children: [
           Row(
             children: [
-              const Icon(Icons.translate_rounded, color: AppC.indigo, size: 20),
-              const SizedBox(width: 8),
-              Text(AppStrings.t('language'), style: tx(15, w: FontWeight.w700)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final item in langs)
-                ChoiceChip(
-                  label: Text(
-                    item.$2,
-                    style: tx(
-                      12,
-                      w: FontWeight.w600,
-                      c: currentCode == item.$1 ? Colors.white : AppC.ink,
-                    ),
-                  ),
-                  selected: currentCode == item.$1,
-                  selectedColor: AppC.indigo,
-                  backgroundColor: AppC.cardTint,
-                  showCheckmark: false,
-                  onSelected: (_) async {
-                    await AppLocaleController.instance.setLanguage(item.$1);
-                    if (mounted) setState(() {});
-                  },
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: withA(AppC.indigo, 0.12),
+                  borderRadius: BorderRadius.circular(11),
                 ),
+                child: const Icon(
+                  Icons.language_rounded,
+                  color: AppC.indigo,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  AppStrings.t('language'),
+                  style: tx(15, w: FontWeight.w700),
+                ),
+              ),
+              PopupMenuButton<String>(
+                initialValue: ctrl.code,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                onSelected: (code) async {
+                  await ctrl.setLanguage(code);
+                  if (mounted) setState(() {});
+                },
+                itemBuilder: (_) => [
+                  for (final item in langs)
+                    PopupMenuItem<String>(
+                      value: item.$1,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.$2,
+                              style: tx(
+                                14,
+                                w: ctrl.code == item.$1
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          if (ctrl.code == item.$1)
+                            const Icon(
+                              Icons.check_rounded,
+                              color: AppC.indigo,
+                              size: 18,
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppC.cardTint,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppC.stroke),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        currentLabel,
+                        style: tx(13, w: FontWeight.w700, c: AppC.indigo),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: AppC.indigo,
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -842,31 +918,33 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           childrenPadding: EdgeInsets.zero,
           iconColor: AppC.muted,
           collapsedIconColor: AppC.muted,
-          title: Text('Configuration requise ($missing)',
-              style: tx(15, w: FontWeight.w700)),
+          title: Text(
+            AppStrings.t('config_required', {'count': '$missing'}),
+            style: tx(15, w: FontWeight.w700),
+          ),
           subtitle: Text(
-            'Indispensable pour que tout fonctionne en arrière-plan',
+            AppStrings.t('config_required_sub'),
             style: tx(12, c: AppC.muted),
           ),
           children: [
             if (!_write)
               _PermRow(
-                title: 'Modifier la luminosité',
+                title: AppStrings.t('perm_brightness'),
                 onTap: () => _bridge.openWriteSettings(),
               ),
             if (!_exact)
               _PermRow(
-                title: 'Alarmes exactes',
+                title: AppStrings.t('perm_exact'),
                 onTap: () => _bridge.openExactAlarmSettings(),
               ),
             if (!_notif)
               _PermRow(
-                title: 'Notifications',
+                title: AppStrings.t('perm_notif'),
                 onTap: _askNotifications,
               ),
             if (!_batteryOk)
               _PermRow(
-                title: 'Batterie sans restriction',
+                title: AppStrings.t('perm_battery'),
                 onTap: () => _bridge.openBatteryOptimizationSettings(),
               ),
           ],
@@ -882,7 +960,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Votre journée', style: tx(15, w: FontWeight.w700)),
+          Text(AppStrings.t('your_day'), style: tx(15, w: FontWeight.w700)),
           const SizedBox(height: 16),
           SizedBox(
             height: 36,
@@ -918,7 +996,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             icon: Icons.wb_sunny_rounded,
             color: AppC.sun,
             title: AppStrings.t('morning'),
-            subtitle: 'Fond du matin, luminosité auto',
+            subtitle: AppStrings.t('morning_sub'),
             time: hhmm(_sunrise.hour, _sunrise.minute),
             onTap: () => _pickTime('sunrise'),
           ),
@@ -927,7 +1005,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             icon: Icons.light_mode_rounded,
             color: const Color(0xFF38BDF8),
             title: AppStrings.t('afternoon'),
-            subtitle: 'Fond de l\'après-midi',
+            subtitle: AppStrings.t('afternoon_sub'),
             time: hhmm(_afternoon.hour, _afternoon.minute),
             onTap: () => _pickTime('afternoon'),
           ),
@@ -936,7 +1014,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             icon: Icons.wb_twilight_rounded,
             color: AppC.dusk,
             title: AppStrings.t('dusk'),
-            subtitle: 'Tons chauds, transition douce',
+            subtitle: AppStrings.t('dusk_sub'),
             time: hhmm(_sunset.hour, _sunset.minute),
             onTap: () => _pickTime('sunset'),
           ),
@@ -945,7 +1023,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             icon: Icons.bedtime_rounded,
             color: AppC.night,
             title: AppStrings.t('night'),
-            subtitle: 'Fond sombre, basse luminosité',
+            subtitle: AppStrings.t('night_sub'),
             time: hhmm(_night.hour, _night.minute),
             onTap: () => _pickTime('night'),
           ),
@@ -963,8 +1041,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           Row(
             children: [
               Expanded(
-                child: Text('Luminosité de nuit',
-                    style: tx(15, w: FontWeight.w700)),
+                child: Text(
+                  AppStrings.t('night_brightness'),
+                  style: tx(15, w: FontWeight.w700),
+                ),
               ),
               Text('$pct %', style: tx(15, w: FontWeight.w800, c: AppC.indigo)),
             ],
@@ -990,7 +1070,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               onChangeEnd: (_) {
                 HapticFeedback.selectionClick();
                 _persist();
-                if (_phase.label != 'Nuit') {
+                if (_phase.id != 'night') {
                   _restoreTimer?.cancel();
                   _restoreTimer = Timer(
                     const Duration(milliseconds: 1500),
@@ -1119,7 +1199,7 @@ class _PermRow extends StatelessWidget {
             TextButton(
               style: TextButton.styleFrom(foregroundColor: AppC.indigo),
               onPressed: onTap,
-              child: const Text('Activer'),
+              child: Text(AppStrings.t('activate')),
             ),
           ],
         ),
