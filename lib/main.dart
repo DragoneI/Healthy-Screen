@@ -9,16 +9,17 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLocaleController.instance.init();
 
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.dark,
-      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.white,
+      systemNavigationBarDividerColor: Colors.transparent,
       systemNavigationBarIconBrightness: Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
     ),
   );
-
   runApp(const HealthyScreenApp());
 }
 

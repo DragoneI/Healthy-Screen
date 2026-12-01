@@ -388,7 +388,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       children: [
         _buildTopHeroHeader(),
         Padding(
-          padding: const EdgeInsets.fromLTRB(8, 14, 20, 12),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
           child: Column(
             children: [
               _buildSmartTipCard(),
@@ -449,7 +449,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   child: SafeArea(
     bottom: false,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(12, 14, 20, 12),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
       child: Column(
             children: [
              Row(
@@ -457,7 +457,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   children: [
     Expanded(
       child: Transform.translate(
-        offset: const Offset(-10, 0), // négatif = vers la gauche
+        offset: const Offset(-20, 0), // négatif = vers la gauche
         child: Align(
           alignment: Alignment.centerLeft,
           child: SvgPicture.asset(
