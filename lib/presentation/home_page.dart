@@ -11,6 +11,7 @@ import '../data/native_bridge.dart';
 import '../domain/schedule_config.dart';
 import 'app_locale.dart';
 import 'onboarding_page.dart';
+import 'wallpapers_page.dart';
 import 'ui.dart';
 
 class _Phase {
@@ -83,6 +84,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _load() async {
     final p = await SharedPreferences.getInstance();
     await p.reload();
+    await ensureDefaultWallpaperPackInitialized(_bridge);
     final write = await _bridge.canWriteSettings();
     final exact = await _bridge.canScheduleExact();
     final notif = await Permission.notification.isGranted;

@@ -110,6 +110,48 @@ const _packs = [
   ),
 ];
 
+Future<void> ensureDefaultWallpaperPackInitialized(NativeBridge bridge) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.reload();
+  if (prefs.getBool('snow_mountain_initialized') == true) return;
+
+  final defaultPack = _packs.first; // snow_mountain
+  final dir = await getTemporaryDirectory();
+
+  Future<String?> copyAsset(String assetPath, String tag) async {
+    try {
+      final data = await rootBundle.load(assetPath);
+      final file = File('${dir.path}/hs_$tag.jpg');
+      await file.writeAsBytes(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        flush: true,
+      );
+      return file.path;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  final dawnPath = await copyAsset(defaultPack.dawnAsset, 'snow_mountain_dawn');
+  final afternoonPath =
+      await copyAsset(defaultPack.afternoonAsset, 'snow_mountain_afternoon');
+  final duskPath = await copyAsset(defaultPack.duskAsset, 'snow_mountain_dusk');
+  final nightPath =
+      await copyAsset(defaultPack.nightAsset, 'snow_mountain_night');
+
+  if (dawnPath != null) await bridge.importWallpaper('sunrise', dawnPath);
+  if (afternoonPath != null) {
+    await bridge.importWallpaper('afternoon', afternoonPath);
+  }
+  if (duskPath != null) await bridge.importWallpaper('sunset', duskPath);
+  if (nightPath != null) await bridge.importWallpaper('night', nightPath);
+
+  if (prefs.getString('selected_wallpaper_pack') == null) {
+    await prefs.setString('selected_wallpaper_pack', defaultPack.id);
+  }
+  await prefs.setBool('snow_mountain_initialized', true);
+}
+
 class WallpapersPage extends StatefulWidget {
   const WallpapersPage({super.key});
 
