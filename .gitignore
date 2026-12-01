@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Clé de signature release et identifiants (ne jamais publier)
+android/key.properties
+android/healthy-screen-key.jks

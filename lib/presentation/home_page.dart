@@ -459,7 +459,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   children: [
     Expanded(
       child: Transform.translate(
-        offset: const Offset(-20, 0), // négatif = vers la gauche
+        offset: const Offset(-17, 0), // négatif = vers la gauche
         child: Align(
           alignment: Alignment.centerLeft,
           child: SvgPicture.asset(
