@@ -199,7 +199,7 @@ class _WallpapersPageState extends State<WallpapersPage> {
     final now = DateTime.now();
     final n = now.hour * 60 + now.minute;
     final sr = mins('sunrise', 7, 0);
-    final af = mins('afternoon', 14, 0);
+    final af = mins('afternoon', 12, 0);
     final ss = mins('sunset', 19, 0);
     final nt = mins('night', 22, 0);
 

@@ -17,6 +17,26 @@ object PauseController {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
+    private fun scheduleResume(ctx: Context, untilMs: Long) {
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        val pi = resumeIntent(ctx)
+        try {
+            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, untilMs, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, untilMs, pi)
+            }
+        } catch (_: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, untilMs, pi)
+        }
+    }
+
+    /** À appeler après un redémarrage : remet l'alarme de reprise si la pause court encore. */
+    fun rescheduleResumeIfNeeded(ctx: Context) {
+        val until = AutomationState.pauseUntil(ctx)
+        if (until > System.currentTimeMillis()) scheduleResume(ctx, until)
+    }
+
     /**
      * untilMs : 0 = reprendre, -1 = pause jusqu'à reprise manuelle,
      * >0 = pause jusqu'à ce timestamp (reprise automatique par alarme).
@@ -33,14 +53,6 @@ object PauseController {
         }
 
         PhaseApplier.release(ctx)
-
-        if (untilMs > 0) {
-            val pi = resumeIntent(ctx)
-            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, untilMs, pi)
-            } else {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, untilMs, pi)
-            }
-        }
+        if (untilMs > 0) scheduleResume(ctx, untilMs)
     }
 }

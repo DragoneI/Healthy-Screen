@@ -18,6 +18,9 @@ object AutomationState {
         return until == -1L || until > System.currentTimeMillis()
     }
 
+    fun pauseUntil(ctx: Context): Long =
+    prefs(ctx).getLong("flutter.pause_until", 0L)
+
     fun setPausedUntil(ctx: Context, untilMs: Long) {
         prefs(ctx).edit().putLong("flutter.pause_until", untilMs).commit()
     }
@@ -25,7 +28,7 @@ object AutomationState {
     fun time(ctx: Context, phase: String): Pair<Int, Int> {
         val (dh, dm) = when (phase) {
             "sunrise" -> 7 to 0
-            "afternoon" -> 14 to 0
+            "afternoon" -> 12 to 0
             "sunset" -> 19 to 0
             else -> 22 to 0
         }

@@ -41,10 +41,17 @@ class MainActivity : FlutterActivity() {
                 "canWriteSettings" -> {
                     result.success(Settings.System.canWrite(context))
                 }
-                "openWriteSettings" -> {
-                    startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS))
-                    result.success(null)
-                }
+              "openWriteSettings" -> {
+    val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
+        data = Uri.parse("package:$packageName")
+    }
+    try {
+        startActivity(intent)
+    } catch (_: Exception) {
+        startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS))
+    }
+    result.success(null)
+}
                 "canScheduleExact" -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -53,13 +60,19 @@ class MainActivity : FlutterActivity() {
                         result.success(true)
                     }
                 }
-                "openExactAlarmSettings" -> {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                        startActivity(intent)
-                    }
-                    result.success(null)
-                }
+               "openExactAlarmSettings" -> {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+            data = Uri.parse("package:$packageName")
+        }
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+    result.success(null)
+}
                 "isIgnoringBatteryOptimizations" -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -92,7 +105,7 @@ class MainActivity : FlutterActivity() {
                         val sMin = (map["sunriseMinute"] as? Number)?.toInt() ?: 0
                         AlarmScheduler.schedule(context, "sunrise", sHour, sMin)
 
-                        val aHour = (map["afternoonHour"] as? Number)?.toInt() ?: 14
+                        val aHour = (map["afternoonHour"] as? Number)?.toInt() ?: 12
                         val aMin = (map["afternoonMinute"] as? Number)?.toInt() ?: 0
                         AlarmScheduler.schedule(context, "afternoon", aHour, aMin)
 

@@ -39,7 +39,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   DateTime _now = DateTime.now();
 
   TimeOfDay _sunrise = const TimeOfDay(hour: 7, minute: 0);
-  TimeOfDay _afternoon = const TimeOfDay(hour: 13, minute: 0);
+  TimeOfDay _afternoon = const TimeOfDay(hour: 12, minute: 0);
   TimeOfDay _sunset = const TimeOfDay(hour: 19, minute: 0);
   TimeOfDay _night = const TimeOfDay(hour: 22, minute: 0);
   double _brightness = 50;

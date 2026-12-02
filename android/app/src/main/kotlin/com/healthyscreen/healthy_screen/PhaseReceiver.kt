@@ -11,36 +11,38 @@ class PhaseReceiver : BroadcastReceiver() {
 
         Thread {
             try {
-                // Fin d'une session focus : notification uniquement.
-                if (phase == "focus_end") {
-                    NotificationHelper.showFocusEnd(
-                        ctx,
-                        intent.getStringExtra("label") ?: "Focus",
-                        intent.getIntExtra("break", 0)
-                    )
-                    return@Thread
-                }
+                when (phase) {
+                    // Fin d'une session focus : notification uniquement.
+                    "focus_end" -> {
+                        NotificationHelper.showFocusEnd(
+                            ctx,
+                            intent.getStringExtra("label") ?: "Focus",
+                            intent.getIntExtra("break", 0)
+                        )
+                    }
+                    // Fin d'une pause temporaire : on reprend et on réapplique la phase en cours.
+                    "resume" -> PauseController.setPaused(ctx, 0L)
 
-                // Fin d'une pause temporaire : on reprend et on réapplique la phase en cours.
-                if (phase == "resume") {
-                    PauseController.setPaused(ctx, 0L)
-                    return@Thread
-                }
+                    // Rappel différé ("Rappel dans 15 min").
+                    "reminder" -> {
+                        if (!AutomationState.isPaused(ctx)) NotificationHelper.showBedtime(ctx)
+                    }
+                    // Palier de la rampe du crépuscule.
+                    "dusk_step" -> PhaseApplier.onDuskStep(ctx)
 
-                // Rappel différé (bouton "Rappel dans 15 min") : notification seulement.
-                if (phase == "reminder") {
-                    if (!AutomationState.isPaused(ctx)) NotificationHelper.showBedtime(ctx)
-                    return@Thread
-                }
+                    // Alarme de phase.
+                    else -> {
+                        // 1) Reprogramme toujours la prochaine alarme.
+                        val (h, m) = AutomationState.time(ctx, phase)
+                        AlarmScheduler.schedule(ctx, phase, h, m)
 
-                // 1) Reprogramme toujours la prochaine alarme avec les horaires configurés.
-                val (h, m) = AutomationState.time(ctx, phase)
-                AlarmScheduler.schedule(ctx, phase, h, m)
-
-                // 2) Applique le fond, la luminosité et la notification si non en pause.
-                if (!AutomationState.isPaused(ctx)) {
-                    PhaseApplier.apply(ctx, phase)
-                    NotificationHelper.showPhaseTransition(ctx, phase)
+                        // 2) Applique la phase RÉELLE (rattrape une alarme arrivée en retard).
+                        if (!AutomationState.isPaused(ctx)) {
+                            val effective = AutomationState.currentPhase(ctx)
+                            PhaseApplier.apply(ctx, effective)
+                            NotificationHelper.showPhaseTransition(ctx, effective)
+                        }
+                    }
                 }
             } finally {
                 pending.finish()
