@@ -56,7 +56,7 @@ object NotificationHelper {
         )
 
         val notification = NotificationCompat.Builder(ctx, CHANNEL_ID)
-            .setSmallIcon(ctx.applicationInfo.icon) // idéal : remplacer par une icône monochrome ic_stat_moon
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Il est temps de ralentir 🌙")
             .setContentText("Écran apaisé. Posez le téléphone pour mieux dormir.")
             .setStyle(
@@ -67,7 +67,7 @@ object NotificationHelper {
             )
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setColor(0xFF2DD4BF.toInt())
+            .setColor(0xFF6366F1.toInt())
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
             .setContentIntent(openApp)
@@ -106,18 +106,19 @@ object NotificationHelper {
         }
 
         val notification = NotificationCompat.Builder(ctx, FOCUS_CHANNEL_ID)
-            .setSmallIcon(ctx.applicationInfo.icon)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Session $label terminée 🎉")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setColor(0xFF2DD4BF.toInt())
+            .setColor(0xFF6366F1.toInt())
             .setAutoCancel(true)
             .setContentIntent(openApp)
             .build()
 
         NotificationManagerCompat.from(ctx).notify(FOCUS_NOTIF_ID, notification)
     }
+
     fun showPhaseTransition(ctx: Context, phase: String) {
         if (Build.VERSION.SDK_INT >= 33 &&
             ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
@@ -142,13 +143,13 @@ object NotificationHelper {
         }
 
         val notification = NotificationCompat.Builder(ctx, CHANNEL_ID)
-            .setSmallIcon(ctx.applicationInfo.icon)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setColor(0xFF2DD4BF.toInt())
+            .setColor(0xFF6366F1.toInt())
             .setAutoCancel(true)
             .setContentIntent(openApp)
             .build()
