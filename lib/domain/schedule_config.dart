@@ -9,10 +9,10 @@
   final int nightMinute;
   final int nightBrightness; // De 0 à 255
 
-  ScheduleConfig({
+ScheduleConfig({
     required this.sunriseHour,
     required this.sunriseMinute,
-    this.afternoonHour = 14,
+    this.afternoonHour = 12,
     this.afternoonMinute = 0,
     required this.sunsetHour,
     required this.sunsetMinute,

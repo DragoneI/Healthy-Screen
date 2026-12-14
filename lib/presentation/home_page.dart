@@ -98,7 +98,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         minute: p.getInt('sunrise_minute') ?? 0,
       );
       _afternoon = TimeOfDay(
-        hour: p.getInt('afternoon_hour') ?? 14,
+        hour: p.getInt('afternoon_hour') ?? 12,
         minute: p.getInt('afternoon_minute') ?? 0,
       );
       _sunset = TimeOfDay(

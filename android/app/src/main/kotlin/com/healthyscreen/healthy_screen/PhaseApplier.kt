@@ -6,7 +6,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
 import android.provider.Settings
-import java.io.File
 import java.util.Calendar
 import kotlin.math.roundToInt
 
@@ -14,6 +13,7 @@ object PhaseApplier {
     private const val NATIVE_PREFS = "healthy_screen_native"
     private const val KEY_PREV_MODE = "prev_brightness_mode"
     private const val KEY_PREV_LEVEL = "prev_brightness_level"
+    private const val KEY_LAST_PHASE = "last_phase"
 
     private const val MORNING_LEVEL = 20
     private const val AFTERNOON_LEVEL = 115
@@ -27,9 +27,15 @@ object PhaseApplier {
     private fun nightLevel(ctx: Context): Int =
         AutomationState.nightBrightness(ctx).coerceIn(1, MAX_LEVEL)
 
+    fun lastPhase(ctx: Context): String =
+        ctx.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_LAST_PHASE, "") ?: ""
+
     fun apply(ctx: Context, phase: String) {
         val appCtx = ctx.applicationContext
         AlarmScheduler.cancelDuskStep(appCtx)
+        appCtx.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_LAST_PHASE, phase).apply()
         setWallpaper(appCtx, phase)
 
         when (phase) {
@@ -86,6 +92,8 @@ object PhaseApplier {
     // ---------- Pause / restauration ----------
 
     fun release(ctx: Context) {
+        ctx.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
+            .edit().remove(KEY_LAST_PHASE).apply()
         AlarmScheduler.cancelDuskStep(ctx)
         try {
             val original = WallpaperStore.get(ctx, "original")
@@ -113,15 +121,13 @@ object PhaseApplier {
     // ---------- Fond d'écran ----------
 
     /** Phase -> fond, avec replis ; en dernier recours le fond "original". */
-    private fun wallpaperFor(ctx: Context, phase: String): File? {
-        val chain = when (phase) {
+    private fun wallpaperFor(ctx: Context, phase: String) =
+        (when (phase) {
             "sunrise" -> listOf("sunrise")
             "afternoon", "day" -> listOf("afternoon", "sunrise")
             "sunset" -> listOf("sunset", "afternoon", "sunrise")
             else -> listOf("night")
-        } + "original"
-        return chain.firstNotNullOfOrNull { WallpaperStore.get(ctx, it) }
-    }
+        } + "original").firstNotNullOfOrNull { WallpaperStore.get(ctx, it) }
 
     private fun setWallpaper(ctx: Context, phase: String) {
         try {

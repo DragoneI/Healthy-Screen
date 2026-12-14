@@ -16,21 +16,34 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
-   companion object {
+    companion object {
         private const val CHANNEL = "circadian/native"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-    super.onCreate(savedInstanceState)
-    WindowCompat.setDecorFitsSystemWindows(window, false)   // true → false
-    window.statusBarColor = Color.TRANSPARENT
-    window.navigationBarColor = Color.TRANSPARENT           // WHITE → TRANSPARENT
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        window.isNavigationBarContrastEnforced = false
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.isAppearanceLightStatusBars = true
+        controller.isAppearanceLightNavigationBars = true
     }
-    val controller = WindowInsetsControllerCompat(window, window.decorView)
-    controller.isAppearanceLightStatusBars = true
-    controller.isAppearanceLightNavigationBars = true
+
+    override fun onResume() {
+        super.onResume()
+        Thread {
+            val c = applicationContext
+            AlarmScheduler.scheduleAll(c)
+            if (!AutomationState.isPaused(c) &&
+                PhaseApplier.lastPhase(c) != AutomationState.currentPhase(c)
+            ) {
+                PhaseApplier.applyCurrent(c)
+            }
+        }.start()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -41,17 +54,17 @@ class MainActivity : FlutterActivity() {
                 "canWriteSettings" -> {
                     result.success(Settings.System.canWrite(context))
                 }
-              "openWriteSettings" -> {
-    val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
-        data = Uri.parse("package:$packageName")
-    }
-    try {
-        startActivity(intent)
-    } catch (_: Exception) {
-        startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS))
-    }
-    result.success(null)
-}
+                "openWriteSettings" -> {
+                    val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
+                        data = Uri.parse("package:$packageName")
+                    }
+                    try {
+                        startActivity(intent)
+                    } catch (_: Exception) {
+                        startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS))
+                    }
+                    result.success(null)
+                }
                 "canScheduleExact" -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -60,19 +73,19 @@ class MainActivity : FlutterActivity() {
                         result.success(true)
                     }
                 }
-               "openExactAlarmSettings" -> {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-            data = Uri.parse("package:$packageName")
-        }
-        try {
-            startActivity(intent)
-        } catch (_: Exception) {
-            startActivity(Intent(Settings.ACTION_SETTINGS))
-        }
-    }
-    result.success(null)
-}
+                "openExactAlarmSettings" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                            data = Uri.parse("package:$packageName")
+                        }
+                        try {
+                            startActivity(intent)
+                        } catch (_: Exception) {
+                            startActivity(Intent(Settings.ACTION_SETTINGS))
+                        }
+                    }
+                    result.success(null)
+                }
                 "isIgnoringBatteryOptimizations" -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -91,6 +104,34 @@ class MainActivity : FlutterActivity() {
                         } catch (_: Exception) {
                             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                         }
+                    }
+                    result.success(null)
+                }
+                "isHibernationExempt" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        result.success(packageManager.isAutoRevokeWhitelisted)
+                    } else {
+                        result.success(true)
+                    }
+                }
+                "openHibernationSettings" -> {
+                    try {
+                        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            Intent(Intent.ACTION_AUTO_REVOKE_PERMISSIONS).apply {
+                                data = Uri.parse("package:$packageName")
+                            }
+                        } else {
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = Uri.parse("package:$packageName")
+                            }
+                        }
+                        startActivity(intent)
+                    } catch (_: Exception) {
+                        startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = Uri.parse("package:$packageName")
+                            }
+                        )
                     }
                     result.success(null)
                 }
@@ -160,7 +201,7 @@ class MainActivity : FlutterActivity() {
                         Thread {
                             val out = try {
                                 WallpaperStore.importImage(applicationContext, slot, path)
-                            } catch (e: Exception) {
+                            } catch (_: Exception) {
                                 null
                             }
                             runOnUiThread { result.success(out) }
@@ -189,7 +230,7 @@ class MainActivity : FlutterActivity() {
                     Thread {
                         val data = try {
                             UsageHelper.weekly(applicationContext)
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                             null
                         }
                         runOnUiThread { result.success(data) }

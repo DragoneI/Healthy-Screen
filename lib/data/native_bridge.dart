@@ -73,6 +73,14 @@ class NativeBridge {
   }
 
   // ───────── Temps d'écran ─────────
+  Future<bool> isHibernationExempt() async {
+    final result = await _channel.invokeMethod<bool>('isHibernationExempt');
+    return result ?? false;
+  }
+
+  Future<void> openHibernationSettings() async {
+    await _channel.invokeMethod('openHibernationSettings');
+  }
 
   Future<bool> hasUsageAccess() async {
     return (await _channel.invokeMethod<bool>('hasUsageAccess')) ?? false;

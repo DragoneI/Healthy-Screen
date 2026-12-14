@@ -23,8 +23,10 @@ class _PermissionsGatePageState extends State<PermissionsGatePage>
   bool _exact = false;
   bool _notif = false;
   bool _batteryOk = true;
+  bool _hibernationChecked = false;
 
-  bool get _allGranted => _write && _exact && _notif && _batteryOk;
+  bool get _allGranted =>
+      _write && _exact && _notif && _batteryOk && _hibernationChecked;
 
   @override
   void initState() {
@@ -51,6 +53,8 @@ class _PermissionsGatePageState extends State<PermissionsGatePage>
     final exact = await _bridge.canScheduleExact();
     final notif = await Permission.notification.isGranted;
     final batteryOk = await _bridge.isIgnoringBatteryOptimizations();
+    final prefs = await SharedPreferences.getInstance();
+    final hibChecked = prefs.getBool('hibernation_checked') ?? false;
 
     if (!mounted) return;
     setState(() {
@@ -58,8 +62,17 @@ class _PermissionsGatePageState extends State<PermissionsGatePage>
       _exact = exact;
       _notif = notif;
       _batteryOk = batteryOk;
+      _hibernationChecked = hibChecked;
       _loading = false;
     });
+  }
+
+  Future<void> _markHibernationChecked() async {
+    await _bridge.openHibernationSettings();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('hibernation_checked', true);
+    if (!mounted) return;
+    setState(() => _hibernationChecked = true);
   }
 
   Future<void> _requestNotif() async {
@@ -124,30 +137,43 @@ class _PermissionsGatePageState extends State<PermissionsGatePage>
                         children: [
                           _PermTile(
                             title: 'Modifier la luminosité',
-                            subtitle: 'Adapte l\'écran matin, après-midi, crépuscule et nuit',
+                            subtitle:
+                                'Adapte l\'écran matin, après-midi, crépuscule et nuit',
                             granted: _write,
                             onAction: () => _bridge.openWriteSettings(),
                           ),
                           const SizedBox(height: 10),
                           _PermTile(
                             title: 'Alarmes exactes',
-                            subtitle: 'Déclenche chaque phase circadienne à l\'heure prévue',
+                            subtitle:
+                                'Déclenche chaque phase circadienne à l\'heure prévue',
                             granted: _exact,
                             onAction: () => _bridge.openExactAlarmSettings(),
                           ),
                           const SizedBox(height: 10),
                           _PermTile(
                             title: 'Notifications',
-                            subtitle: 'Affiche les messages d\'accompagnement à chaque phase',
+                            subtitle:
+                                'Affiche les messages d\'accompagnement à chaque phase',
                             granted: _notif,
                             onAction: _requestNotif,
                           ),
                           const SizedBox(height: 10),
                           _PermTile(
                             title: 'Batterie sans restriction',
-                            subtitle: 'Empêche Android de bloquer les changements automatiques',
+                            subtitle:
+                                'Empêche Android de bloquer les changements automatiques',
                             granted: _batteryOk,
-                            onAction: () => _bridge.openBatteryOptimizationSettings(),
+                            onAction: () =>
+                                _bridge.openBatteryOptimizationSettings(),
+                          ),
+                          const SizedBox(height: 10),
+                          _PermTile(
+                            title: 'Suspendre activité appli si inutilisée',
+                            subtitle:
+                                'Ouvrez les paramètres et désactivez cette option pour garder les transitions actives',
+                            granted: _hibernationChecked,
+                            onAction: _markHibernationChecked,
                           ),
                         ],
                       ),
