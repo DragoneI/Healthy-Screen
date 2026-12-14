@@ -15,15 +15,12 @@ object PhaseApplier {
     private const val KEY_PREV_LEVEL = "prev_brightness_level"
     private const val KEY_LAST_PHASE = "last_phase"
 
-    private const val MORNING_LEVEL = 20
     private const val AFTERNOON_LEVEL = 115
     private const val MAX_LEVEL = 140
 
-    // Pas de la rampe : >= 10 min pour rester fiable en Doze.
     private const val DUSK_STEP_MS = 10 * 60_000L
     private const val DAY_MS = 24 * 60 * 60_000L
 
-    /** Luminosité de nuit = valeur du curseur (au lieu de la constante 3). */
     private fun nightLevel(ctx: Context): Int =
         AutomationState.nightBrightness(ctx).coerceIn(1, MAX_LEVEL)
 
@@ -38,11 +35,10 @@ object PhaseApplier {
             .edit().putString(KEY_LAST_PHASE, phase).apply()
         setWallpaper(appCtx, phase)
 
-        when (phase) {
-            "night" -> setManualBrightness(appCtx, nightLevel(appCtx))
-            "sunrise" -> setManualBrightness(appCtx, MORNING_LEVEL)
-            "afternoon", "day" -> setManualBrightness(appCtx, AFTERNOON_LEVEL)
-            "sunset" -> applyDuskStep(appCtx)
+        if (phase == "night") {
+            setManualBrightness(appCtx, nightLevel(appCtx))
+        } else {
+            restoreBrightness(appCtx)
         }
     }
 
@@ -58,7 +54,6 @@ object PhaseApplier {
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
 
-    /** Appelé par PhaseReceiver ("dusk_step") : continue seulement si on est bien au crépuscule. */
     fun onDuskStep(ctx: Context) {
         if (AutomationState.isPaused(ctx)) return
         if (AutomationState.currentPhase(ctx) != "sunset") return
@@ -81,7 +76,6 @@ object PhaseApplier {
         val level = (AFTERNOON_LEVEL + (target - AFTERNOON_LEVEL) * eased)
             .roundToInt()
             .coerceIn(1, MAX_LEVEL)
-        setManualBrightness(ctx, level)
 
         val next = now + DUSK_STEP_MS
         if (t < 1f && next < endMs && AutomationState.currentPhase(ctx) == "sunset") {
@@ -120,7 +114,6 @@ object PhaseApplier {
 
     // ---------- Fond d'écran ----------
 
-    /** Phase -> fond, avec replis ; en dernier recours le fond "original". */
     private fun wallpaperFor(ctx: Context, phase: String) =
         (when (phase) {
             "sunrise" -> listOf("sunrise")
